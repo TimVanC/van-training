@@ -6,6 +6,7 @@ const TABS = [
   { path: '/muscles', label: 'Muscles' },
   { path: '/peak', label: 'Peak' },
   { path: '/readiness', label: 'Readiness' },
+  { path: '/sleep', label: 'Sleep' },
 ] as const;
 
 const COACH_TAB = { path: '/coach', label: 'Coach' } as const;
