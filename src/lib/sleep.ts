@@ -167,41 +167,58 @@ export function relativeDay(d: Date, now: Date): string {
 
 const STORAGE_KEY = 'van_training_sleep_profile';
 
-export function loadProfile(): SleepProfile {
+/** Where a user's personal numbers come from. */
+export type SleepSource = 'garmin' | 'none';
+
+export function baseProfile(source: SleepSource): SleepProfile {
+  return source === 'garmin' ? GARMIN_PROFILE : STANDARD_PROFILE;
+}
+
+export function loadProfile(source: SleepSource): SleepProfile {
+  const base = baseProfile(source);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return GARMIN_PROFILE;
+    const raw = localStorage.getItem(`${STORAGE_KEY}:${source}`);
+    if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<SleepProfile>;
-    return sanitizeProfile({ ...GARMIN_PROFILE, ...parsed });
+    return sanitizeProfile({ ...base, ...parsed }, base);
   } catch {
-    return GARMIN_PROFILE;
+    return base;
   }
 }
 
-export function saveProfile(p: SleepProfile): void {
+export function saveProfile(p: SleepProfile, source: SleepSource): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeProfile(p)));
+    localStorage.setItem(`${STORAGE_KEY}:${source}`, JSON.stringify(sanitizeProfile(p, baseProfile(source))));
   } catch {
     // Storage unavailable: the page still works for this visit.
   }
 }
 
-export function clearProfile(): void {
+export function clearProfile(source: SleepSource): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(`${STORAGE_KEY}:${source}`);
   } catch {
     // ignore
   }
 }
 
 /** Clamp to sane ranges so a typo can't produce a 0-minute cycle. */
-export function sanitizeProfile(p: SleepProfile): SleepProfile {
+export function sanitizeProfile(p: SleepProfile, base: SleepProfile = GARMIN_PROFILE): SleepProfile {
   const clamp = (v: number, lo: number, hi: number, fallback: number) =>
     Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fallback;
   return {
-    cycleMinutes: clamp(p.cycleMinutes, 60, 120, GARMIN_PROFILE.cycleMinutes),
-    fallAsleepMinutes: clamp(p.fallAsleepMinutes, 0, 90, GARMIN_PROFILE.fallAsleepMinutes),
-    awakeMinutes: clamp(p.awakeMinutes, 0, 120, GARMIN_PROFILE.awakeMinutes),
-    sleepNeedMinutes: clamp(p.sleepNeedMinutes, 240, 720, GARMIN_PROFILE.sleepNeedMinutes),
+    cycleMinutes: clamp(p.cycleMinutes, 60, 120, base.cycleMinutes),
+    fallAsleepMinutes: clamp(p.fallAsleepMinutes, 0, 90, base.fallAsleepMinutes),
+    awakeMinutes: clamp(p.awakeMinutes, 0, 120, base.awakeMinutes),
+    sleepNeedMinutes: clamp(p.sleepNeedMinutes, 240, 720, base.sleepNeedMinutes),
   };
+}
+
+export function isSameProfile(a: SleepProfile, b: SleepProfile): boolean {
+  return (
+    a.cycleMinutes === b.cycleMinutes &&
+    a.fallAsleepMinutes === b.fallAsleepMinutes &&
+    a.awakeMinutes === b.awakeMinutes &&
+    a.sleepNeedMinutes === b.sleepNeedMinutes
+  );
 }

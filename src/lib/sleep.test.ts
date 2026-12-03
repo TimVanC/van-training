@@ -80,8 +80,18 @@ describe('nextOccurrence', () => {
 
 describe('sanitizeProfile', () => {
   it('clamps nonsense and fills NaN with defaults', () => {
-    const p = sanitizeProfile({ cycleMinutes: 0, fallAsleepMinutes: NaN, awakeMinutes: 999, sleepNeedMinutes: 500 });
+    const p = sanitizeProfile({ cycleMinutes: 0, fallAsleepMinutes: NaN, awakeMinutes: 999, sleepNeedMinutes: 500 }, GARMIN_PROFILE);
     expect(p).toEqual({ cycleMinutes: 60, fallAsleepMinutes: 14, awakeMinutes: 120, sleepNeedMinutes: 500 });
+  });
+});
+
+describe('standard profile', () => {
+  it('reproduces Sleepytime exactly for a 7:00 AM alarm', () => {
+    const rows = bedtimesForWake(at(7, 0), STANDARD_PROFILE);
+    // Sleepytime: 9:46 PM, 11:16 PM, 12:46 AM, 2:16 AM for 6..3 cycles.
+    expect(rows.map((r) => hhmm(r.time))).toEqual(['21:46', '23:16', '00:46', '02:16']);
+    expect(rows.every((r) => r.time.getTime() === r.standardTime.getTime())).toBe(true);
+    expect(rows.map((r) => r.fit)).toEqual(['meets', 'close', 'short', 'short']);
   });
 });
 
