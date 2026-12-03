@@ -96,6 +96,11 @@ def load_nights():
             "resting_hr": raw.get("restingHeartRate"),
             "avg_hrv": raw.get("avgOvernightHrv"),
             "confirmed": dto.get("sleepWindowConfirmed"),
+            "awake_count": dto.get("awakeCount"),
+            "avg_stress": dto.get("avgSleepStress"),
+            "avg_hr": dto.get("avgHeartRate"),
+            "sleep_need_min": (dto.get("sleepNeed") or {}).get("actual"),
+            "rem_pct_score": ((scores.get("remPercentage") or {}).get("value") if isinstance(scores, dict) else None),
         })
     return nights, missing
 
@@ -146,16 +151,18 @@ def fmt_hm(m):
     return f"{int(m) // 60}h{int(m) % 60:02d}m"
 
 
-def clock_stats(dts, label):
-    """Mean/median clock time for a list of local datetimes, handling midnight wrap."""
+def clock_stats(dts, label, anchor_hour=12):
+    """Mean/median clock time for local datetimes. Times are measured from `anchor_hour`
+    so bedtimes (anchor noon) and wake times (anchor 18:00) never wrap mid-distribution."""
     if not dts:
         return f"{label}: n/a"
-    # minutes since 12:00 noon so that bedtimes around midnight don't wrap
-    mins = [((d.hour * 60 + d.minute) - 12 * 60) % (24 * 60) for d in dts]
+    a = anchor_hour * 60
+    mins = [((d.hour * 60 + d.minute) - a) % (24 * 60) for d in dts]
     def to_clock(m):
-        m = (m + 12 * 60) % (24 * 60)
+        m = (m + a) % (24 * 60)
         return f"{int(m) // 60:02d}:{int(m) % 60:02d}"
-    return f"{label}: mean {to_clock(st.mean(mins))}, median {to_clock(st.median(mins))}"
+    sd = st.pstdev(mins) if len(mins) > 1 else 0
+    return f"{label}: mean {to_clock(st.mean(mins))}, median {to_clock(st.median(mins))} (sd {sd:.0f} min)"
 
 
 def main():
@@ -181,6 +188,10 @@ def main():
                    ("rem_min", "REM"), ("awake_min", "Awake (in bed)")):
         print(f"{lab:16s} {describe([n[k] for n in nights])}")
     print(f"{'Sleep score':16s} {describe([n['score'] for n in nights], unit='')}")
+    print(f"{'Awakenings':16s} {describe([n['awake_count'] for n in nights], unit='per night')}")
+    print(f"{'Sleep stress':16s} {describe([n['avg_stress'] for n in nights], unit='')}")
+    print(f"{'Avg HR asleep':16s} {describe([n['avg_hr'] for n in nights], unit='bpm')}")
+    print(f"{'Garmin sleep need':16s} {describe([n['sleep_need_min'] for n in nights])}")
 
     print("\n--- Stage % of total sleep (vs typical adult) ---")
     pct = defaultdict(list)
@@ -198,10 +209,14 @@ def main():
 
     print("\n--- Bed / wake times (watch-local) ---")
     print(clock_stats([n["start_loc"] for n in nights if n["start_loc"]], "Bedtime (sleep start)"))
-    print(clock_stats([n["end_loc"] for n in nights if n["end_loc"]], "Wake time (sleep end)"))
+    print(clock_stats([n["end_loc"] for n in nights if n["end_loc"]], "Wake time (sleep end)", anchor_hour=18))
 
     # ---- cycles ----
     print("\n--- Sleep cycles from the REM timeline ---")
+    if not with_tl:
+        print("Garmin's Personal API returns per-night totals and scores only; the minute-by-minute "
+              "stage timeline (sleepLevels) is not exposed, so REM-to-REM cycle length cannot be "
+              "measured from this data. Wake-up times below fall back to the 90-minute standard.")
     gaps, first_rem, n_rem_periods, latencies = [], [], [], []
     for n in with_tl:
         onset = first_sleep_onset(n["segs"])
@@ -222,7 +237,10 @@ def main():
 
     print("\n--- Sleep latency ---")
     nz = [x for x in latencies if x > 0]
-    if nz and len(nz) >= 0.3 * len(latencies):
+    if not with_tl:
+        print("Not measurable: the API gives sleep start (first detected sleep), not time into bed.")
+        my_latency = None
+    elif nz and len(nz) >= 0.3 * len(latencies):
         print(f"Awake time recorded before first sleep stage: {describe(latencies)}")
         print(f"  ({len(nz)}/{len(latencies)} nights had any awake time before sleep onset)")
         my_latency = st.median(latencies)
@@ -239,6 +257,11 @@ def main():
         print(f"You:        ~{my_cycle:.0f}-min cycles (median; mean {my_cycle_mean:.0f}), "
               f"latency {'~%.0f min' % my_latency if my_latency is not None else 'unknown -> using 14'}")
     lat = my_latency if my_latency is not None else SLEEPYTIME_LATENCY
+    awake_adj = 0.0
+    if not with_tl:
+        awake_adj = st.median([n["awake_min"] for n in nights])
+        print(f"Your typical awake time during the night is {awake_adj:.0f} min (median), which Sleepytime "
+              "ignores; 'YOUR numbers' below adds it so the alarm lands after a full set of cycles.")
 
     # ---- wake-up times for going to bed now ----
     offs = [n["offset"] for n in nights if n["offset"] is not None]
@@ -253,9 +276,9 @@ def main():
         hh, mm = map(int, args.bedtime.split(":"))
         now = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
     print(f"\n--- Wake-up times if you go to bed at {now:%H:%M} ({tzinfo}) ---")
-    print(f"{'cycles':>6}  {'YOUR numbers':>14}  {'Sleepytime':>12}  {'total sleep (you)':>18}")
+    print(f"{'cycles':>6}  {'YOUR numbers':>14}  {'Sleepytime':>12}  {'sleep in cycles':>18}")
     for c in (4, 5, 6):
-        mine = now + timedelta(minutes=lat + c * (my_cycle or SLEEPYTIME_CYCLE))
+        mine = now + timedelta(minutes=lat + c * (my_cycle or SLEEPYTIME_CYCLE) + awake_adj)
         theirs = now + timedelta(minutes=SLEEPYTIME_LATENCY + c * SLEEPYTIME_CYCLE)
         print(f"{c:>6}  {mine.strftime('%H:%M'):>14}  {theirs.strftime('%H:%M'):>12}  {fmt_hm(c * (my_cycle or 90)):>18}")
 
@@ -272,6 +295,11 @@ def main():
           f"deep {avg(we,'deep_min'):.0f}m, REM {avg(we,'rem_min'):.0f}m")
     print(clock_stats([n["start_loc"] for n in wk if n["start_loc"]], "  weeknight bedtime"))
     print(clock_stats([n["start_loc"] for n in we if n["start_loc"]], "  weekend bedtime"))
+    print(clock_stats([n["end_loc"] for n in wk if n["end_loc"]], "  weekday wake", anchor_hour=18))
+    print(clock_stats([n["end_loc"] for n in we if n["end_loc"]], "  weekend wake", anchor_hour=18))
+    short = sum(1 for n in nights if n["total_min"] < 6 * 60)
+    long_ = sum(1 for n in nights if n["total_min"] >= 8 * 60)
+    print(f"Nights under 6h: {short} ({100*short/len(nights):.0f}%)   nights 8h+: {long_} ({100*long_/len(nights):.0f}%)")
     scored = sorted([n for n in nights if n["score"] is not None], key=lambda n: -n["score"])
     print("Best-scoring nights:")
     for n in scored[:5]:
@@ -303,6 +331,9 @@ def main():
             print(f"Your {k.upper() if k=='rem' else k} sleep ({m:.0f}%) is above the typical {lo}-{hi}% range.")
         else:
             print(f"Your {k.upper() if k=='rem' else k} sleep ({m:.0f}%) sits inside the typical {lo}-{hi}% range.")
+    if not with_tl:
+        print("Your cycle length can't be measured because Garmin's Personal API doesn't share the "
+              "stage-by-stage timeline, so the wake-up times use the standard 90-minute cycle.")
     if my_cycle:
         d = my_cycle - SLEEPYTIME_CYCLE
         print(f"Your REM-to-REM cycle runs about {my_cycle:.0f} minutes, "
