@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import BottomNav from '../components/BottomNav';
-import ProgressTabs from '../components/ProgressTabs';
 import {
   GARMIN_FACTS,
   GARMIN_PROFILE,
@@ -162,7 +161,6 @@ function SleepCalculator(): React.JSX.Element {
   return (
     <div className="page page--with-nav sleep-page">
       <h1>Sleep</h1>
-      <ProgressTabs />
 
       <section className="dash-card sleep-card">
         <div className="analytics-range-pills sleep-modes" role="tablist" aria-label="Calculator mode">
