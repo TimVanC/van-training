@@ -2,13 +2,14 @@
  * Muscle decay: how much strength a muscle has probably lost since it was
  * last trained. No workout logged means no workout happened.
  *
- * Two inputs. The average-lifter curve (`standardLoss`) says what a typical lifter
- * loses after a layoff: nothing for about three weeks, then a loss that grows
- * and flattens. The lifter's own log says what *they* lost on past comebacks:
- * every gap of three weeks or more between two sessions of the same lift is
- * an observation (strength just before versus the first session back). Those
- * observations scale the curve per muscle, and they count for more the more
- * of them there are; with none, the curve stands alone.
+ * Two inputs. The typical-lifter curve (`standardLoss`) says what a typical
+ * lifter loses after a layoff: nothing for about four weeks, then a loss that
+ * grows and flattens. The lifter's own log says what *they* lost on past
+ * comebacks: every gap of four weeks or more between two sessions of the same
+ * lift is an observation (strength just before versus the first session back).
+ * Those observations scale the curve per muscle and outweigh it almost at
+ * once: one comeback is a coin flip with the curve, three make it three to
+ * one. With none, the curve stands alone.
  *
  * Pure module shared by the API function and the client.
  */
@@ -25,47 +26,54 @@ function roundLoad(weight: number): number {
 const DAY_MS = 86_400_000;
 
 /** Nothing is lost inside this many days; it is also the shortest gap that counts as a comeback. */
-export const DECAY_GRACE_DAYS = 21;
+export const DECAY_GRACE_DAYS = 28;
 
 /** Gaps longer than this are a different life, not a comeback worth learning from. */
 const MAX_COMEBACK_GAP_DAYS = 400;
 
-/** How many curve-equivalent observations the standard curve is worth when blending. */
-const PRIOR_WEIGHT = 3;
+/**
+ * How many comeback-equivalent observations the typical curve is worth when
+ * blending. One: the lifter's own history is the main input as soon as there
+ * is any, and the curve is only a tiebreaker.
+ */
+const PRIOR_WEIGHT = 1;
 
 /** A set credits a muscle when the exercise loads it at least this much. */
 const TRAINS_MUSCLE = 0.5;
 
 /**
- * Expected strength loss for an average trained lifter by days away, as
- * [days, loss] points joined by straight lines. What the research supports
- * (checked 2026-12-04):
- * - Up to about 2 weeks: no measurable loss (Hwang 2017; Mujika & Padilla
- *   2000 reviews). Losses become statistically significant after the third
- *   week (Bosquet 2013 meta-analysis of 103 studies), hence the 21-day grace.
- * - 3-week breaks cost about 2-3% of dynamic strength (Ogasawara 2013,
- *   reported in Halonen 2024); 7-8 weeks off cost athletes about 14-15% of
- *   strength/power; pooled losses across detraining studies run 5-15%
- *   (Encarnação 2022). The 6-14 week points sit inside that band and match
- *   the progression engine's layoff curve, which the owner calibrated against
- *   his own comebacks.
- * - Past 14 weeks the evidence thins out: a 10-week break is mostly regained in
- *   5 weeks (Halonen 2024), strength is kept better than size, and gains stay
- *   above the untrained baseline even after long layoffs (Häkkinen 2000), so
- *   the tail keeps sliding gently and flattens near 30% rather than falling
- *   to zero. The lifter's own comebacks override all of this where they exist.
+ * Expected strength loss for a typical lifter by days away, as [days, loss]
+ * points joined by straight lines. A middle ground between the general
+ * detraining literature (mostly untrained or team-sport subjects) and the
+ * thinner data on trained lifters (checked 2026-12-05):
+ * - General: losses become statistically significant after the third week
+ *   (Bosquet 2013 meta-analysis of 103 studies); 3-week breaks cost about
+ *   2-3% (Ogasawara 2013); 7-8 weeks off cost athletes about 14-15%; pooled
+ *   losses run 5-15% (Encarnação 2022).
+ * - Trained lifters: no significant 1RM loss at 2 weeks (Hortobágyi 1993,
+ *   power athletes; Hwang 2017) and none over 6 weeks in recreationally
+ *   trained men (Kraemer 2002), with power and eccentric force going first;
+ *   Mujika & Padilla put strength as "readily maintained" for up to 4 weeks.
+ *   Gains from heavy training are the kind that stick (Encarnação 2022), and
+ *   myonuclei are kept through a layoff (Cumming 2024).
+ * - Hence a 4-week grace and about 6% at six weeks, between the general 8% and
+ *   the trained lifter's roughly nothing. Past 14 weeks the evidence thins:
+ *   strength is kept better than size and gains stay above the untrained
+ *   baseline after long layoffs (Häkkinen 2000), so the tail slides gently and
+ *   flattens near 25%. The lifter's own comebacks override all of this where
+ *   they exist.
  */
 const STANDARD_CURVE: ReadonlyArray<readonly [number, number]> = [
   [DECAY_GRACE_DAYS, 0],
-  [42, 0.08],
-  [63, 0.1],
-  [98, 0.16],
-  [180, 0.21],
-  [365, 0.26],
-  [730, 0.3],
+  [42, 0.06],
+  [63, 0.09],
+  [98, 0.13],
+  [180, 0.18],
+  [365, 0.22],
+  [730, 0.25],
 ];
 
-/** Share of strength an average lifter loses after `days` without training a muscle (0..0.3). */
+/** Share of strength a typical lifter loses after `days` without training a muscle (0..0.25). */
 export function standardLoss(days: number): number {
   if (!(days > DECAY_GRACE_DAYS)) return 0;
   for (let i = 1; i < STANDARD_CURVE.length; i += 1) {
@@ -87,7 +95,7 @@ export interface ComebackEvent {
   gapDays: number;
   /** Strength lost over the gap, as a share of the pre-gap strength (negative = came back stronger). */
   observedLoss: number;
-  /** What the average-lifter curve expected for that gap. */
+  /** What the typical-lifter curve expected for that gap. */
   standardLoss: number;
 }
 
@@ -123,7 +131,7 @@ export interface DecayMuscle {
   events: number;
   /** Whether those comebacks were this muscle's own or the whole log's. */
   eventsScope: 'muscle' | 'all';
-  /** Multiplier the lifter's history applies to the average-lifter curve (1 = average). */
+  /** Multiplier the lifter's history applies to the typical-lifter curve (1 = typical). */
   factor: number;
   /** Up to four of the muscle's lifts, most recently trained first. */
   exercises: DecayExercise[];
@@ -138,7 +146,7 @@ export interface DecayReport {
   untracked: MuscleGroup[];
   calibration: {
     events: number;
-    /** Overall multiplier across every comeback in the log (1 = average lifter). */
+    /** Overall multiplier across every comeback in the log (1 = typical lifter). */
     factor: number;
     /** The comebacks themselves, most recent first, for the "how we know" view. */
     sample: ComebackEvent[];
@@ -154,7 +162,7 @@ function dateOnly(iso: string): string {
   return iso.slice(0, 10);
 }
 
-/** Every comeback in the log: a gap of three weeks or more between sessions of one lift. */
+/** Every comeback in the log: a gap of four weeks or more between sessions of one lift. */
 export function findComebacks(series: LiftSeries[]): ComebackEvent[] {
   const events: ComebackEvent[] = [];
   for (const lift of series) {
@@ -185,10 +193,10 @@ export function findComebacks(series: LiftSeries[]): ComebackEvent[] {
 }
 
 /**
- * Multiplier on the average-lifter curve from a set of comebacks: the ratio of
- * what was lost to what the curve expected, pulled toward 1 by a prior
- * worth PRIOR_WEIGHT observations. Few comebacks move it a little; many
- * move it a lot.
+ * Multiplier on the typical-lifter curve from a set of comebacks: the ratio of
+ * what was lost to what the curve expected, pulled toward 1 by a prior worth
+ * PRIOR_WEIGHT observations. One comeback already counts as much as the
+ * curve; a handful all but replace it.
  */
 export function personalFactor(events: ComebackEvent[]): { factor: number; events: number } {
   let observed = 0;

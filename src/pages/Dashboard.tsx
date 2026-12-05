@@ -635,7 +635,7 @@ function Dashboard(): React.JSX.Element {
           </section>
         )}
 
-        {/* --- Muscle decay: muscles left alone past three weeks ------------ */}
+        {/* --- Muscle decay: muscles left alone past four weeks ------------- */}
         {decay.data && decay.data.decaying.length > 0 && (
           <section className="dash-section">
             <div className="dash-section-head dash-animate">
@@ -647,8 +647,8 @@ function Dashboard(): React.JSX.Element {
             <button type="button" className="dash-card dash-strip-card decay-strip dash-animate" onClick={() => navigate('/muscles')}>
               <span className="decay-strip-lead">
                 {decay.data.decaying.length === 1
-                  ? 'One muscle has gone three weeks without a logged workout.'
-                  : `${decay.data.decaying.length} muscles have gone three weeks or more without a logged workout.`}
+                  ? 'One muscle has gone four weeks without a logged workout.'
+                  : `${decay.data.decaying.length} muscles have gone four weeks or more without a logged workout.`}
               </span>
               <span className="decay-strip-chips">
                 {decay.data.decaying.slice(0, 5).map((m) => (
