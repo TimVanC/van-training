@@ -31,6 +31,7 @@
  */
 
 import { fatigueAdjusted, MEANINGFUL_ALLOWANCE, type FatigueReport } from './fatigue.js';
+import type { ProgressionMethod } from './progressionMethods.js';
 
 export interface PerformedSet {
   weight: number;
@@ -350,6 +351,8 @@ export interface ProgressionInput {
   todayFatigue?: FatigueReport;
   /** Days since the exercise's main muscle was last trained, and that muscle's name. */
   layoff?: { days: number; muscle: string };
+  /** The split's progression method; the app's own ladder when unset. */
+  method?: ProgressionMethod;
 }
 
 interface PlanContext {
@@ -709,6 +712,132 @@ function realize(ctx: PlanContext, allowSkip: boolean): ProgressionPlan {
   return plan;
 }
 
+// ---- Alternative methods (chosen per split) ---------------------------------
+
+/** The weight most of last session's sets used; the heavier one on a tie. */
+function workingWeight(sets: PerformedSet[]): number {
+  const counts = new Map<number, number>();
+  for (const s of sets) counts.set(s.weight, (counts.get(s.weight) ?? 0) + 1);
+  let best = 0;
+  let bestCount = -1;
+  for (const [w, c] of counts) {
+    if (c > bestCount || (c === bestCount && w > best)) {
+      best = w;
+      bestCount = c;
+    }
+  }
+  return best;
+}
+
+function uniformSets(n: number, weight: number, reps: number | ((i: number) => number), rir = DEFAULT_TARGET_RIR): PlanSet[] {
+  return Array.from({ length: n }, (_, i) => ({
+    setNumber: i + 1,
+    weight,
+    targetReps: typeof reps === 'number' ? reps : reps(i),
+    targetRIR: rir,
+  }));
+}
+
+/** Last session's sets as they were: the lifter chose to run their own numbers. */
+function logOnlyPlan(last: PerformedSet[], n: number): ProgressionPlan {
+  const sets: PlanSet[] = Array.from({ length: n }, (_, i) => {
+    const ref = last[Math.min(i, last.length - 1)];
+    return { setNumber: i + 1, weight: ref.weight, targetReps: ref.reps, targetRIR: clamp(Math.round(ref.rir), 0, MAX_COUNTED_RIR) };
+  });
+  return {
+    sets,
+    phase: 'hold',
+    rationale: 'This split is set to just log, so these are last time\'s numbers for reference. Lift what you want.',
+  };
+}
+
+/** Three straight sessions missing the floor at the same weight. */
+function missStreak(sessions: PerformedSet[][], n: number, floor: number): number {
+  let streak = 0;
+  for (const s of sessions) {
+    const w = workingWeight(s);
+    const atW = s.filter((x) => x.weight === w);
+    const met = atW.length >= n && atW.every((x) => x.reps >= floor);
+    if (met) break;
+    streak += 1;
+  }
+  return streak;
+}
+
+/**
+ * Double progression: every set at one weight; the weight moves only once
+ * every set reaches the top of the range, then reps restart at the bottom.
+ */
+function doubleProgression(sessions: PerformedSet[][], n: number, range: RepRange, profile: ExerciseProfile): ProgressionPlan {
+  const last = sessions[0];
+  const w = workingWeight(last);
+  const atW = last.filter((s) => s.weight === w);
+
+  if (sessions.length >= 3 && regressionStreak(sessions, sessions.map(() => 0)) >= 3) {
+    const deload = roundTo(w * 0.9, profile.rounding);
+    return {
+      sets: uniformSets(n, deload, range.min + 1, 2),
+      phase: 'deload',
+      rationale: `Three sessions going backwards at ${formatWeight(w)}. Back off to ${formatWeight(deload)} for ${range.min + 1} easy reps a set, then build again.`,
+    };
+  }
+
+  const allTop = atW.length >= n && atW.slice(0, n).every((s) => s.reps >= range.max);
+  if (allTop) {
+    const next = roundTo(w + profile.increment, profile.rounding);
+    return {
+      sets: uniformSets(n, next, range.min),
+      phase: 'ladder',
+      rationale: `Every set hit ${range.max} at ${formatWeight(w)}, so the weight moves to ${formatWeight(next)}. Start again at ${range.min} reps and build back up.`,
+    };
+  }
+
+  const sets = uniformSets(n, w, (i) => {
+    const ref = atW[Math.min(i, atW.length - 1)] ?? last[last.length - 1];
+    return clamp(ref.reps + 1, range.min, range.max);
+  });
+  return {
+    sets,
+    phase: sessions.length < 2 ? 'baseline' : 'build',
+    rationale: `Stay at ${formatWeight(w)} and add a rep where you can. When every set reaches ${range.max}, the weight goes up.`,
+  };
+}
+
+/**
+ * Linear progression: hit the bottom of the range on every set and the
+ * weight goes up next time; miss and repeat; three misses and deload.
+ */
+function linearProgression(sessions: PerformedSet[][], n: number, range: RepRange, profile: ExerciseProfile): ProgressionPlan {
+  const last = sessions[0];
+  const w = workingWeight(last);
+  const atW = last.filter((s) => s.weight === w);
+  const met = atW.length >= n && atW.slice(0, n).every((s) => s.reps >= range.min);
+
+  if (met) {
+    const next = roundTo(w + profile.increment, profile.rounding);
+    return {
+      sets: uniformSets(n, next, range.min),
+      phase: 'ladder',
+      rationale: `You hit ${range.min}+ on every set at ${formatWeight(w)}. Add weight: ${formatWeight(next)} across the board.`,
+    };
+  }
+
+  const misses = missStreak(sessions, n, range.min);
+  if (misses >= 3) {
+    const deload = roundTo(w * 0.9, profile.rounding);
+    return {
+      sets: uniformSets(n, deload, range.min, 2),
+      phase: 'deload',
+      rationale: `Three sessions short of ${range.min} reps at ${formatWeight(w)}. Reset to ${formatWeight(deload)} and work back up.`,
+    };
+  }
+  return {
+    sets: uniformSets(n, w, range.min),
+    phase: 'hold',
+    rationale: `Missed reps at ${formatWeight(w)} last time. Repeat it and get every set to ${range.min}.`,
+  };
+}
+
 /**
  * Main entry point: derive the next-session prescription from history alone.
  * No stored state — the ladder position is read from what was actually lifted.
@@ -727,6 +856,11 @@ export function buildProgressionPlan(input: ProgressionInput): ProgressionPlan |
 
   const n = Math.max(targetSets, 1);
   const last = sessions[0].slice(0, n);
+
+  // Splits that chose another method skip the ladder entirely.
+  if (input.method === 'log') return logOnlyPlan(last, n);
+  if (input.method === 'double') return doubleProgression(sessions, n, range, profile);
+  if (input.method === 'linear') return linearProgression(sessions, n, range, profile);
   const state = readLadderState(last);
   const today = input.todayFatigue;
   const todayMeaningful = today !== undefined && today.allowance >= MEANINGFUL_ALLOWANCE;

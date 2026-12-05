@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import ChatComposer from '../components/coach/ChatComposer';
+import SplitEditor from '../components/split/SplitEditor';
 import { invalidateDashboardCache } from '../hooks/useDashboardData';
-import { MAX_DAYS, MAX_EXERCISES_PER_DAY, MAX_SETS, type SplitDraft } from '../lib/splitDraft.js';
+import { invalidateExerciseCatalog, useExerciseCatalog } from '../hooks/useExerciseCatalog';
+import type { SplitDraft } from '../lib/splitDraft.js';
 import type { ChatAttachment, ChatTurn, OnboardingChatResponse } from '../types/onboarding';
 import { ATTACHMENT_ACCEPT, AttachmentError, fileToAttachment } from '../utils/attachments';
 import { postCoachJson } from '../utils/coachApi';
+import { takeHandoffDraft } from '../utils/splitHandoff';
 
-const GREETING =
-  "Hey, I'm Coach Van. Show me what you're running right now: a screenshot of your notes, a spreadsheet, a PDF, or just type it out, and I'll set it up for you. No program yet? Tell me your goal and how many days a week you can train, and I'll build one around you.";
+/** Which door the lifter came through; it only changes the opening line and the save destination. */
+type Mode = 'onboarding' | 'scan' | 'coach' | 'handoff';
+
+const GREETINGS: Record<Mode, string> = {
+  onboarding:
+    "Hey, I'm Coach Van. Show me what you're running right now: a screenshot of your notes, a spreadsheet, a PDF, or just type it out, and I'll set it up for you. No program yet? Tell me your goal and how many days a week you can train, and I'll build one around you.",
+  scan:
+    "Show me the workout and I'll set it up exactly as you run it. A photo of your notebook, a screenshot of your notes app, a PDF or spreadsheet all work, or tap the mic and just say it.",
+  coach:
+    "Let's build you a split. Tell me your goal, how many days a week you can train, what equipment you've got and how long you've been lifting, and I'll put one together. Or describe a program you already like and I'll set that up.",
+  handoff:
+    "Here's the split you've started. Tell me what to change, or ask me to fill in the rest around it.",
+};
 
 /** Four intake topics plus the split to review; the server reports the same total. */
 const INITIAL_PROGRESS = { current: 0, total: 5 };
@@ -42,152 +56,19 @@ function AttachmentChip({ attachment, onRemove }: { attachment: ChatAttachment; 
   );
 }
 
-function SplitCard({
-  draft,
-  onChange,
-  onSave,
-  saving,
-  error,
-}: {
-  draft: SplitDraft;
-  onChange: (next: SplitDraft) => void;
-  onSave: () => void;
-  saving: boolean;
-  error: string | null;
-}): React.JSX.Element {
-  const setDay = (dayIndex: number, patch: Partial<SplitDraft['days'][number]>) =>
-    onChange({ ...draft, days: draft.days.map((d, i) => (i === dayIndex ? { ...d, ...patch } : d)) });
-  const setExercise = (dayIndex: number, exIndex: number, patch: Partial<SplitDraft['days'][number]['exercises'][number]>) =>
-    setDay(dayIndex, {
-      exercises: draft.days[dayIndex].exercises.map((e, i) => (i === exIndex ? { ...e, ...patch } : e)),
-    });
-
-  const exerciseCount = draft.days.reduce((n, d) => n + d.exercises.length, 0);
-
-  return (
-    <section className="ob-card" aria-label="Your split">
-      <p className="ob-card-kicker">Your split</p>
-      <input
-        className="ob-input ob-input--title"
-        value={draft.name}
-        onChange={(e) => onChange({ ...draft, name: e.target.value })}
-        aria-label="Split name"
-        maxLength={60}
-      />
-      <p className="ob-card-sub">
-        {draft.days.length} {draft.days.length === 1 ? 'day' : 'days'} · {exerciseCount} exercises. Edit anything here, or tell
-        Coach Van what to change.
-      </p>
-
-      {draft.days.map((day, dayIndex) => (
-        <div key={dayIndex} className="ob-day">
-          <div className="ob-day-head">
-            <span className="ob-day-number">{dayIndex + 1}</span>
-            <input
-              className="ob-input ob-input--day"
-              value={day.name}
-              onChange={(e) => setDay(dayIndex, { name: e.target.value })}
-              aria-label={`Day ${dayIndex + 1} name`}
-              maxLength={40}
-            />
-            {draft.days.length > 1 && (
-              <button
-                type="button"
-                className="ob-icon-btn"
-                onClick={() => onChange({ ...draft, days: draft.days.filter((_, i) => i !== dayIndex) })}
-                aria-label={`Remove ${day.name || `day ${dayIndex + 1}`}`}
-              >
-                <IconX />
-              </button>
-            )}
-          </div>
-
-          {day.exercises.map((ex, exIndex) => (
-            <div key={exIndex} className="ob-exercise">
-              <div className="ob-exercise-main">
-                <input
-                  className="ob-input ob-input--exercise"
-                  value={ex.name}
-                  onChange={(e) => setExercise(dayIndex, exIndex, { name: e.target.value })}
-                  aria-label="Exercise name"
-                  placeholder="Exercise"
-                  maxLength={80}
-                />
-                <button
-                  type="button"
-                  className="ob-icon-btn"
-                  onClick={() => setDay(dayIndex, { exercises: day.exercises.filter((_, i) => i !== exIndex) })}
-                  aria-label={`Remove ${ex.name || 'exercise'}`}
-                >
-                  <IconX />
-                </button>
-              </div>
-              <div className="ob-exercise-dose">
-                <input
-                  className="ob-input ob-input--num"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={MAX_SETS}
-                  value={ex.sets}
-                  onChange={(e) => setExercise(dayIndex, exIndex, { sets: Number(e.target.value) })}
-                  aria-label="Sets"
-                />
-                <span className="ob-dose-word">sets ×</span>
-                <input
-                  className="ob-input ob-input--reps"
-                  value={ex.repRange}
-                  onChange={(e) => setExercise(dayIndex, exIndex, { repRange: e.target.value })}
-                  aria-label="Rep range"
-                  placeholder="8-12"
-                  maxLength={12}
-                />
-                <span className="ob-dose-word">reps</span>
-              </div>
-            </div>
-          ))}
-
-          {day.exercises.length < MAX_EXERCISES_PER_DAY && (
-            <button
-              type="button"
-              className="ob-add"
-              onClick={() => setDay(dayIndex, { exercises: [...day.exercises, { name: '', sets: 3, repRange: '8-12' }] })}
-            >
-              + Add exercise
-            </button>
-          )}
-        </div>
-      ))}
-
-      {draft.days.length < MAX_DAYS && (
-        <button
-          type="button"
-          className="ob-add ob-add--day"
-          onClick={() =>
-            onChange({
-              ...draft,
-              days: [...draft.days, { name: `Day ${draft.days.length + 1}`, exercises: [{ name: '', sets: 3, repRange: '8-12' }] }],
-            })
-          }
-        >
-          + Add day
-        </button>
-      )}
-
-      {error && <p className="ob-error">{error}</p>}
-      <button type="button" className="ob-primary" onClick={onSave} disabled={saving}>
-        {saving ? 'Saving…' : 'Looks right, start training'}
-      </button>
-    </section>
-  );
-}
-
 function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX.Element {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [handoff] = useState(() => takeHandoffDraft());
+  const requested = params.get('mode');
+  const mode: Mode = handoff ? 'handoff' : requested === 'scan' || requested === 'coach' ? requested : 'onboarding';
+  // Existing users come through the hub; they go back to their splits, not the home redirect.
+  const fromHub = mode !== 'onboarding';
+  const catalog = useExerciseCatalog();
   const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [draft, setDraft] = useState<SplitDraft | null>(null);
+  const [draft, setDraft] = useState<SplitDraft | null>(handoff);
   const [text, setText] = useState('');
-  const [progress, setProgress] = useState(INITIAL_PROGRESS);
+  const [progress, setProgress] = useState(handoff ? { current: 5, total: 5 } : INITIAL_PROGRESS);
   const [pending, setPending] = useState<ChatAttachment[]>([]);
   const [sending, setSending] = useState(false);
   const [reading, setReading] = useState(false);
@@ -195,6 +76,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -228,6 +110,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
     setPending((current) => [...current, ...added]);
     setReading(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
   }
 
   async function send(): Promise<void> {
@@ -280,13 +163,14 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
       return;
     }
     invalidateDashboardCache();
+    invalidateExerciseCatalog();
     onDone(true);
-    navigate('/', { replace: true });
+    navigate(fromHub ? '/lift' : '/', { replace: true });
   }
 
   function leave(): void {
     onDone(false);
-    navigate('/', { replace: true });
+    navigate(fromHub ? '/lift' : '/', { replace: true });
   }
 
   const canSend = !sending && !reading && (text.trim().length > 0 || pending.length > 0);
@@ -296,7 +180,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
       <header className="ob-header">
         <span className="ob-header-title">Coach Van</span>
         <button type="button" className="ob-header-skip" onClick={leave}>
-          {draft ? 'Close' : 'Skip for now'}
+          {draft ? 'Close' : fromHub ? 'Cancel' : 'Skip for now'}
         </button>
       </header>
       <div
@@ -316,7 +200,18 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
       </div>
 
       <div className="ob-thread">
-        <p className="ob-coach">{GREETING}</p>
+        <p className="ob-coach">{GREETINGS[mode]}</p>
+
+        {mode === 'scan' && turns.length === 0 && !draft && (
+          <div className="ob-scan-row">
+            <button type="button" className="ob-scan-btn" onClick={() => cameraInputRef.current?.click()}>
+              Take a photo
+            </button>
+            <button type="button" className="ob-scan-btn" onClick={() => fileInputRef.current?.click()}>
+              Choose a file
+            </button>
+          </div>
+        )}
 
         {turns.map((turn, i) =>
           turn.role === 'assistant' ? (
@@ -347,7 +242,17 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
 
         {draft && !sending && (
           <div ref={cardRef} className="ob-card-anchor">
-          <SplitCard draft={draft} onChange={setDraft} onSave={() => void save()} saving={saving} error={saveError} />
+            <SplitEditor
+              draft={draft}
+              onChange={setDraft}
+              catalog={catalog}
+              subtitle={`${draft.days.length} ${draft.days.length === 1 ? 'day' : 'days'} · ${draft.days.reduce((n, d) => n + d.exercises.length, 0)} exercises. Edit anything here, or tell Coach Van what to change.`}
+            >
+              {saveError && <p className="ob-error">{saveError}</p>}
+              <button type="button" className="ob-primary" onClick={() => void save()} disabled={saving}>
+                {saving ? 'Saving…' : fromHub ? 'Save this split' : 'Looks right, start training'}
+              </button>
+            </SplitEditor>
           </div>
         )}
 
@@ -364,6 +269,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
         error={error}
         onAttach={() => fileInputRef.current?.click()}
         attachDisabled={sending || reading}
+        busy={sending}
       >
         {pending.length > 0 && (
           <div className="ob-pending">
@@ -378,6 +284,14 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
           type="file"
           accept={ATTACHMENT_ACCEPT}
           multiple
+          hidden
+          onChange={(e) => void handleFiles(e.target.files)}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
           hidden
           onChange={(e) => void handleFiles(e.target.files)}
         />

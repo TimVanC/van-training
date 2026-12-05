@@ -5,6 +5,7 @@ import deleteAccount from './_handlers/deleteAccount.js';
 import exportData from './_handlers/exportData.js';
 import onboardingChat from './_handlers/onboardingChat.js';
 import saveSplit from './_handlers/saveSplit.js';
+import updateSplit from './_handlers/updateSplit.js';
 
 // The coach turns can take most of a minute.
 export const config = { maxDuration: 60 };
@@ -18,6 +19,7 @@ const ROUTES: Record<string, Handler> = {
   exportData,
   onboardingChat,
   saveSplit,
+  updateSplit,
 };
 
 /**

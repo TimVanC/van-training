@@ -10,6 +10,9 @@ import SleepCalculator from './pages/SleepCalculator';
 import LiftContainer from './pages/LiftContainer';
 import Analytics from './pages/Analytics';
 import AdminPortal from './pages/AdminPortal';
+import EditSplit from './pages/EditSplit';
+import ManualSplit from './pages/ManualSplit';
+import NewSplit from './pages/NewSplit';
 import Settings from './pages/Settings';
 import SetHistory from './pages/SetHistory';
 import Onboarding from './pages/Onboarding';
@@ -157,6 +160,9 @@ function App(): React.JSX.Element {
       <Route path="/readiness" element={user ? <Readiness /> : <Navigate to="/login" replace />} />
       <Route path="/sleep" element={user ? <SleepCalculator /> : <Navigate to="/login" replace />} />
       <Route path="/lift/*" element={user ? <LiftContainer /> : <Navigate to="/login" replace />} />
+      <Route path="/splits/new" element={user ? <NewSplit /> : <Navigate to="/login" replace />} />
+      <Route path="/splits/new/manual" element={user ? <ManualSplit /> : <Navigate to="/login" replace />} />
+      <Route path="/splits/:splitId/edit" element={user ? <EditSplit /> : <Navigate to="/login" replace />} />
       <Route path="/coach" element={user ? <CoachChat /> : <Navigate to="/login" replace />} />
       <Route path="/analytics" element={user ? <Analytics /> : <Navigate to="/login" replace />} />
       <Route path="/admin" element={user ? <AdminPortal /> : <Navigate to="/login" replace />} />

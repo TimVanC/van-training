@@ -1,7 +1,12 @@
 /**
- * A split as proposed by the onboarding coach and edited by the user before
- * it is saved. Pure module shared by the API functions and the client.
+ * A split as proposed by the onboarding coach or built by hand, edited by
+ * the user before it is saved. Pure module shared by the API functions and
+ * the client.
  */
+
+import { isProgressionMethod, type ProgressionMethod } from './progressionMethods.js';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface DraftExercise {
   name: string;
@@ -10,6 +15,8 @@ export interface DraftExercise {
 }
 
 export interface DraftDay {
+  /** The saved workout this day edits; absent for a new day. */
+  id?: string;
   name: string;
   exercises: DraftExercise[];
 }
@@ -17,6 +24,8 @@ export interface DraftDay {
 export interface SplitDraft {
   name: string;
   days: DraftDay[];
+  /** How the split progresses; the app's own method when unset. */
+  progressionMethod?: ProgressionMethod;
 }
 
 export const MAX_DAYS = 10;
@@ -63,7 +72,7 @@ function cleanRepRange(value: unknown): string {
  */
 export function sanitizeSplitDraft(input: unknown): { draft: SplitDraft } | { error: string } {
   if (!input || typeof input !== 'object') return { error: 'No split to save.' };
-  const raw = input as { name?: unknown; days?: unknown };
+  const raw = input as { name?: unknown; days?: unknown; progressionMethod?: unknown };
 
   const name = cleanText(raw.name, MAX_SPLIT_NAME);
   if (!name) return { error: 'Give your split a name.' };
@@ -76,7 +85,7 @@ export function sanitizeSplitDraft(input: unknown): { draft: SplitDraft } | { er
   const seenDays = new Set<string>();
   for (const rawDay of raw.days.slice(0, MAX_DAYS)) {
     if (!rawDay || typeof rawDay !== 'object') continue;
-    const d = rawDay as { name?: unknown; exercises?: unknown };
+    const d = rawDay as { id?: unknown; name?: unknown; exercises?: unknown };
     const exercises: DraftExercise[] = [];
     const seenExercises = new Set<string>();
     for (const rawEx of Array.isArray(d.exercises) ? d.exercises.slice(0, MAX_EXERCISES_PER_DAY) : []) {
@@ -96,9 +105,26 @@ export function sanitizeSplitDraft(input: unknown): { draft: SplitDraft } | { er
       dayName = `${dayName} ${suffix}`;
     }
     seenDays.add(dayName.toLowerCase());
-    days.push({ name: dayName, exercises });
+    const id = typeof d.id === 'string' && UUID_RE.test(d.id) ? d.id : undefined;
+    days.push(id ? { id, name: dayName, exercises } : { name: dayName, exercises });
   }
 
   if (days.length === 0) return { error: 'Your split needs at least one day with an exercise.' };
-  return { draft: { name, days } };
+  const draft: SplitDraft = { name, days };
+  if (raw.progressionMethod !== undefined) {
+    draft.progressionMethod = isProgressionMethod(raw.progressionMethod) ? raw.progressionMethod : 'van';
+  }
+  return { draft };
+}
+
+/** A blank exercise row for the editor. */
+export const NEW_EXERCISE: DraftExercise = { name: '', sets: DEFAULT_SETS, repRange: DEFAULT_REP_RANGE };
+
+export function newDay(index: number): DraftDay {
+  return { name: `Day ${index}`, exercises: [{ ...NEW_EXERCISE }] };
+}
+
+/** What the manual builder starts from. */
+export function emptyDraft(): SplitDraft {
+  return { name: '', days: [newDay(1)], progressionMethod: 'van' };
 }

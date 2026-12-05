@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/api/(coachChat|coachStatus|deleteAccount|exportData|onboardingChat|saveSplit)",
+      "source": "/api/(coachChat|coachStatus|deleteAccount|exportData|onboardingChat|saveSplit|updateSplit)",
       "destination": "/api/app?route=$1"
     },
     {

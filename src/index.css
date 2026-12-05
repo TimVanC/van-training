@@ -5865,3 +5865,593 @@ button.plan-badge::after {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+/* ===== Composer: Kenso-style controls, dictation ===== */
+
+.ob-composer-wrap {
+  position: relative;
+  z-index: 3;
+}
+
+.ob-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: rgba(10, 10, 10, 0.78);
+  animation: ob-dim-in 0.2s ease both;
+}
+
+@keyframes ob-dim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ob-live-transcript {
+  margin: 0 0.6rem 0.75rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  font-style: italic;
+  color: var(--text-secondary);
+  animation: dash-fade-up 0.25s ease both;
+}
+
+.ob-composer--listening {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-focus);
+}
+
+.ob-textarea-hide {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ob-composer-row--dictating {
+  margin-top: 0;
+  padding: 0.15rem 0;
+}
+
+.ob-wave {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 36px;
+}
+
+.ob-wave-bar {
+  display: block;
+  width: 3px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--text-primary);
+  transform-origin: center;
+  transition: transform 0.18s ease;
+}
+
+.ob-round {
+  transition: border-color var(--transition), transform 0.12s ease, opacity var(--transition);
+}
+
+.ob-round--pulse {
+  animation: ob-round-pulse 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes ob-round-pulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.78); }
+  100% { transform: scale(1); }
+}
+
+.ob-round--enter {
+  animation: ob-round-enter 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ob-round-enter {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.ob-spinner {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--text-secondary);
+  border-radius: 50%;
+  animation: ob-spin 0.8s linear infinite;
+}
+
+@keyframes ob-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ob-round--preparing {
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-round--pulse,
+  .ob-round--enter,
+  .ob-dim,
+  .ob-live-transcript {
+    animation: none;
+  }
+  .ob-wave-bar {
+    transition: none;
+  }
+}
+
+/* ===== Split editor extras ===== */
+
+.ob-coach--note {
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+
+.ob-move {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ob-move-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition), background-color var(--transition);
+}
+
+.ob-move-btn + .ob-move-btn {
+  border-left: 1px solid var(--border);
+}
+
+.ob-move-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ob-move-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.ob-locked {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  color: var(--text-muted);
+}
+
+.ob-locked-note {
+  margin: -0.1rem 0 0.4rem 2rem;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.ob-exercise-main {
+  gap: 0.35rem;
+}
+
+.exname {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.exname .ob-input--exercise {
+  width: 100%;
+}
+
+.exname-new {
+  position: absolute;
+  right: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(245, 132, 38, 0.14);
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.exname-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: dash-fade-up 0.15s ease both;
+}
+
+.exname-item {
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.exname-item:hover,
+.exname-item--active {
+  background: var(--bg-surface);
+  color: var(--accent);
+}
+
+.exname-item--note {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  cursor: default;
+}
+
+.exname-item--note:hover {
+  background: none;
+  color: var(--text-muted);
+}
+
+.prog-picker {
+  margin: 1rem 0 0;
+  padding: 0.85rem 0 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.prog-picker legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.prog-picker .ob-card-sub {
+  clear: both;
+}
+
+.prog-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.prog-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.prog-option:hover {
+  border-color: var(--text-muted);
+}
+
+.prog-option--selected {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(28, 18, 6, 0.9), var(--bg-primary) 60%);
+}
+
+.prog-option-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.prog-option-dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.prog-option--selected .prog-option-dot {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.prog-option-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.prog-option-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(245, 132, 38, 0.14);
+  color: var(--accent);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.prog-option-summary {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.prog-option-detail {
+  margin-top: 0.3rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  animation: dash-fade-up 0.2s ease both;
+}
+
+.ob-secondary {
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+
+.ob-secondary:hover:not(:disabled) {
+  border-color: var(--text-muted);
+}
+
+.ob-danger-zone {
+  margin: 0.25rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+
+.ob-danger-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.ob-danger-row .ob-secondary {
+  margin-top: 0;
+}
+
+.ob-danger {
+  flex: 1;
+  padding: 0.8rem;
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ob-danger-link {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ob-danger-link:hover {
+  color: var(--danger);
+}
+
+.ob-scan-row {
+  display: flex;
+  gap: 0.5rem;
+  margin: -0.5rem 0 1.25rem;
+}
+
+.ob-scan-btn {
+  flex: 1;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: rgba(245, 132, 38, 0.1);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.ob-scan-btn:hover {
+  background: rgba(245, 132, 38, 0.18);
+}
+
+/* ===== New split hub ===== */
+
+.door {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 1rem 0.5rem 1rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+
+.door:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.door:hover .day-card-go {
+  color: var(--accent);
+}
+
+.door-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+
+.door-icon--scan {
+  background: rgba(245, 132, 38, 0.14);
+  color: var(--accent);
+}
+
+.door-icon--coach {
+  background: rgba(0, 107, 182, 0.18);
+  color: #4aa8e8;
+}
+
+.door-icon--manual {
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--success);
+}
+
+.door-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.door-name {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.door-sub {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* ===== Split picker: edit and new ===== */
+
+.day-card-edit {
+  color: var(--text-muted);
+}
+
+.day-card-edit:hover {
+  color: var(--accent);
+}
+
+.day-card--new {
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.9rem;
+  border-style: dashed;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.day-card--new .day-card-body {
+  padding-left: 0;
+}
+
+.day-card--new .day-card-name {
+  color: var(--accent);
+}
+
+.day-card-new-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(245, 132, 38, 0.14);
+  color: var(--accent);
+}
+
+/* ===== Settings: my splits ===== */
+
+.settings-split-list {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.settings-split-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.settings-split-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: none;
+  background: var(--bg-primary);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.settings-split-row:hover {
+  background: var(--bg-surface);
+}
+
+.settings-split-name {
+  font-weight: 700;
+}
+
+.settings-split-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}

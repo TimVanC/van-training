@@ -93,3 +93,18 @@ describe('sanitizeSplitDraft', () => {
     expect(draft.days[0].exercises[0].name).toHaveLength(80);
   });
 });
+
+describe('sanitizeSplitDraft extras', () => {
+  it('keeps a valid progression method and falls back to van for an unknown one', () => {
+    expect(ok({ name: 'A', days: [day('D', 'X')], progressionMethod: 'double' }).progressionMethod).toBe('double');
+    expect(ok({ name: 'A', days: [day('D', 'X')], progressionMethod: 'nope' }).progressionMethod).toBe('van');
+    expect(ok({ name: 'A', days: [day('D', 'X')] }).progressionMethod).toBeUndefined();
+  });
+
+  it('keeps a day id only when it is a uuid', () => {
+    const id = '7d9b3b0e-2d2c-4a7e-9f0a-1c2d3e4f5a6b';
+    const draft = ok({ name: 'A', days: [{ ...day('D', 'X'), id }, { ...day('E', 'Y'), id: 'junk' }] });
+    expect(draft.days[0].id).toBe(id);
+    expect(draft.days[1].id).toBeUndefined();
+  });
+});

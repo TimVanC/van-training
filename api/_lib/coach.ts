@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
-import { APP_KNOWLEDGE, COACH_VOICE, TRAINING_KNOWLEDGE } from './coachKnowledge.js';
+import { APP_KNOWLEDGE, COACH_VOICE, PROGRESSION_METHOD_KNOWLEDGE, TRAINING_KNOWLEDGE } from './coachKnowledge.js';
+import { PROGRESSION_METHODS } from '../../src/lib/progressionMethods.js';
 
 export const COACH_MODEL = 'claude-opus-5-5';
 
@@ -36,6 +37,7 @@ const ReplySchema = z.object({
           ),
         }),
       ),
+      progressionMethod: z.enum(PROGRESSION_METHODS).nullable(),
     })
     .nullable(),
 });
@@ -48,6 +50,8 @@ Your one job in this conversation is to get the lifter's training split set up s
 ${APP_KNOWLEDGE}
 
 ${TRAINING_KNOWLEDGE}
+
+${PROGRESSION_METHOD_KNOWLEDGE}
 
 How to run the conversation:
 - If the lifter shows you their program (a screenshot of a notes app, a spreadsheet, a PDF, a text file, or a typed description), read it and propose the split straight away. Do not interview someone who has already shown you their program, and do not "improve" it unasked: set up what they run. If you see a real problem (a muscle with no work at all, an obviously unbalanced week), mention it in one sentence and let them decide.
@@ -65,6 +69,7 @@ Rules for the split you propose:
 - sets is the number of working sets (warm-ups don't count). repRange is "8-12" style, or a single number like "5". If the source gives neither, choose what suits the movement.
 - A short accessory session such as abs should be its own day whose name starts with "Core".
 - Never put weights in the split.
+- progressionMethod: "van" unless the lifter asks for another way to progress or their program clearly runs one (a 5x5 that adds weight every session is "linear"; "add weight when you hit 12 on every set" is "double"; "I'll pick my own weights" is "log"). Mention the choice in one short clause when you pick anything but "van"; they can change it on the card.
 
 Exercise catalog:
 ${catalog.join('\n')}

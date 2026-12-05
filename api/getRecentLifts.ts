@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { buildProgressionPlan } from '../src/lib/progression.js';
+import { toProgressionMethod } from '../src/lib/progressionMethods.js';
 import type { PerformedSet, PlanAdjustment, ProgressionPhase } from '../src/lib/progression.js';
 import {
   fatigueByOccurrence,
@@ -418,6 +419,7 @@ export default async function handler(
         ? Math.floor(requestedTargetSets)
         : 3;
     const repRange = parseRepRange(req.query.repRange);
+    const method = toProgressionMethod(req.query.method);
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -593,6 +595,7 @@ export default async function handler(
         historyFatigue,
         todayFatigue,
         layoff,
+        method,
       });
       if (plan) {
         recommendedPlan = plan.sets;

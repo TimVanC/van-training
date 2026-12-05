@@ -167,3 +167,76 @@ describe('fatigue', () => {
     expect(map.get('b')?.get('overhead cable triceps extension')).toBeGreaterThan(0);
   });
 });
+
+describe('buildProgressionPlan methods', () => {
+  it('double progression holds the weight and adds reps until every set tops the range', () => {
+    const plan = buildProgressionPlan({
+      exerciseName: 'Leg Extension',
+      history: [[s(100, 12), s(100, 11), s(100, 9)], [s(100, 11), s(100, 10), s(100, 9)]],
+      repRange: { min: 10, max: 12 },
+      targetSets: 3,
+      method: 'double',
+    })!;
+    expect(plan.phase).toBe('build');
+    expect(plan.sets.map((x) => [x.weight, x.targetReps])).toEqual([[100, 12], [100, 12], [100, 10]]);
+  });
+
+  it('double progression adds weight once every set hits the top', () => {
+    const plan = buildProgressionPlan({
+      exerciseName: 'Leg Extension',
+      history: [[s(100, 12), s(100, 12), s(100, 12)]],
+      repRange: { min: 10, max: 12 },
+      targetSets: 3,
+      method: 'double',
+    })!;
+    expect(plan.phase).toBe('ladder');
+    expect(plan.sets.map((x) => [x.weight, x.targetReps])).toEqual([[105, 10], [105, 10], [105, 10]]);
+  });
+
+  it('linear adds weight when the floor is met and holds when it is not', () => {
+    const met = buildProgressionPlan({
+      exerciseName: 'Barbell Back Squat',
+      history: [[s(200, 5), s(200, 5), s(200, 5)]],
+      repRange: { min: 5, max: 5 },
+      targetSets: 3,
+      method: 'linear',
+    })!;
+    expect(met.phase).toBe('ladder');
+    expect(met.sets.every((x) => x.weight === 220 && x.targetReps === 5)).toBe(true);
+
+    const missed = buildProgressionPlan({
+      exerciseName: 'Barbell Back Squat',
+      history: [[s(220, 5), s(220, 4), s(220, 3)]],
+      repRange: { min: 5, max: 5 },
+      targetSets: 3,
+      method: 'linear',
+    })!;
+    expect(missed.phase).toBe('hold');
+    expect(missed.sets.every((x) => x.weight === 220)).toBe(true);
+  });
+
+  it('linear deloads after three misses', () => {
+    const miss = [s(220, 4), s(220, 4), s(220, 3)];
+    const plan = buildProgressionPlan({
+      exerciseName: 'Barbell Back Squat',
+      history: [miss, miss, miss],
+      repRange: { min: 5, max: 5 },
+      targetSets: 3,
+      method: 'linear',
+    })!;
+    expect(plan.phase).toBe('deload');
+    expect(plan.sets[0].weight).toBe(200);
+  });
+
+  it('just-log mirrors last time without targets of its own', () => {
+    const plan = buildProgressionPlan({
+      exerciseName: 'Hammer Curls',
+      history: [[s(30, 12, 2), s(30, 10, 1)]],
+      repRange: { min: 8, max: 12 },
+      targetSets: 3,
+      method: 'log',
+    })!;
+    expect(plan.phase).toBe('hold');
+    expect(plan.sets.map((x) => [x.weight, x.targetReps, x.targetRIR])).toEqual([[30, 12, 2], [30, 10, 1], [30, 10, 1]]);
+  });
+});

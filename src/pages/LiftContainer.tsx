@@ -29,19 +29,27 @@ interface WorkoutExerciseRow {
   exercises: EmbeddedExercise | EmbeddedExercise[] | null;
 }
 
-async function loadDayExercises(splitName: string, dayName: string): Promise<Exercise[] | null> {
+interface DayTemplate {
+  exercises: Exercise[];
+  /** The split's progression method, as stored. */
+  progressionMethod: string;
+}
+
+async function loadDayExercises(splitName: string, dayName: string): Promise<DayTemplate | null> {
   const userResult = await supabase.auth.getUser();
   const userId = userResult.data.user?.id;
   if (!userId) return null;
 
   const splitResult = await supabase
     .from('splits')
-    .select('id')
+    .select('id, progression_method')
     .eq('user_id', userId)
     .eq('name', splitName)
     .maybeSingle();
   const splitId = splitResult.data?.id;
   if (!splitId) return null;
+  const progressionMethod =
+    typeof splitResult.data?.progression_method === 'string' ? splitResult.data.progression_method : 'van';
 
   const workoutResult = await supabase
     .from('workouts')
@@ -74,7 +82,7 @@ async function loadDayExercises(splitName: string, dayName: string): Promise<Exe
     if (effectiveMode === 'plates') exercise.inputMode = 'plates';
     exercises.push(exercise);
   }
-  return exercises;
+  return { exercises, progressionMethod };
 }
 
 /**
@@ -184,7 +192,7 @@ function LiftContainer(): React.JSX.Element {
     let cancelled = false;
     void (async () => {
       const template = await loadDayExercises(urlSplit, urlDay);
-      if (cancelled || !template || template.length === 0) return;
+      if (cancelled || !template || template.exercises.length === 0) return;
       setSession((prev) => {
         // Prefer committed state; fall back to the saved session for the
         // first render after a refresh, mirroring resolveRouteSession.
@@ -203,7 +211,11 @@ function LiftContainer(): React.JSX.Element {
           }
         }
         if (!base) return prev;
-        const mergedSession = mergeLiftSessionWithTemplate(base, template);
+        let mergedSession = mergeLiftSessionWithTemplate(base, template.exercises);
+        // A method change on the split applies to the open session too.
+        if ((mergedSession.progressionMethod ?? 'van') !== template.progressionMethod) {
+          mergedSession = { ...mergedSession, progressionMethod: template.progressionMethod };
+        }
         if (mergedSession !== base) saveSession(mergedSession);
         return mergedSession;
       });
@@ -235,14 +247,14 @@ function LiftContainer(): React.JSX.Element {
   }
 
   async function startFreshSession(splitName: string, dayName: string): Promise<DaySelectResult> {
-    const exercises = await loadDayExercises(splitName, dayName);
+    const template = await loadDayExercises(splitName, dayName);
     // `null` means the split/workout couldn't be resolved; an empty array means
     // the day exists but has no (non-archived) exercises configured. Both used
     // to bail silently here, which looked like a dead tap to the user.
-    if (!exercises) return 'error';
-    if (exercises.length === 0) return 'empty';
+    if (!template) return 'error';
+    if (template.exercises.length === 0) return 'empty';
 
-    const newSession = createLiftSession(splitName, dayName, exercises);
+    const newSession = createLiftSession(splitName, dayName, template.exercises, template.progressionMethod);
     setSession(newSession);
     saveSession(newSession);
     navigate(`/lift/${encodeURIComponent(splitName)}/${encodeURIComponent(dayName)}`);

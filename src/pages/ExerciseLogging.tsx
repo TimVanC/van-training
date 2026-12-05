@@ -130,12 +130,13 @@ function ExerciseLogging({ session, onUpdateSession }: ExerciseLoggingProps): Re
     setSessionHistory([]);
     const targetSets = exercise?.targetSets ?? 3;
     const repRangeQuery = exercise?.targetRepRange ?? (exercise?.targetReps != null ? String(exercise.targetReps) : '');
+    const progressionMethod = session.progressionMethod ?? 'van';
     (async () => {
       try {
         const session = await supabase.auth.getSession();
         const token = session.data.session?.access_token;
         const response = await fetch(
-          `/api/getRecentLifts?exercise=${encodeURIComponent(queryExerciseName)}&targetSets=${targetSets}&repRange=${encodeURIComponent(repRangeQuery)}&today=${encodeURIComponent(todayUpstream)}`,
+          `/api/getRecentLifts?exercise=${encodeURIComponent(queryExerciseName)}&targetSets=${targetSets}&repRange=${encodeURIComponent(repRangeQuery)}&today=${encodeURIComponent(todayUpstream)}&method=${encodeURIComponent(progressionMethod)}`,
           {
             cache: 'no-store',
             headers: token ? { Authorization: `Bearer ${token}` } : {},

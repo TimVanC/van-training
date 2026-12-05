@@ -2,19 +2,27 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AccountSettings from '../components/AccountSettings';
 import BottomNav from '../components/BottomNav';
-import { useCoachEnabled } from '../hooks/useCoachEnabled';
 import NotificationSettings from '../components/NotificationSettings';
 import { supabase } from '../utils/supabaseClient';
 import { isIos, isStandalone } from '../utils/push';
 
+import { PROGRESSION_METHOD_INFO, toProgressionMethod } from '../lib/progressionMethods.js';
+
 const ADMIN_EMAIL = 'timvancau@gmail.com';
+
+interface SplitSummary {
+  id: string;
+  name: string;
+  method: string | null;
+  days: number;
+}
 
 function Settings(): React.JSX.Element {
   const navigate = useNavigate();
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const standalone = isStandalone();
-  const coachEnabled = useCoachEnabled();
+  const [splits, setSplits] = useState<SplitSummary[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -23,6 +31,22 @@ function Settings(): React.JSX.Element {
       if (cancelled) return;
       setUserId(data.session?.user?.id ?? null);
       setEmail(data.session?.user?.email ?? null);
+      const uid = data.session?.user?.id;
+      if (!uid) {
+        setSplits([]);
+        return;
+      }
+      const result = await supabase
+        .from('splits')
+        .select('id, name, progression_method, workouts(id)')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: true });
+      if (cancelled) return;
+      setSplits(
+        ((result.data ?? []) as Array<{ id: string; name: string; progression_method: string | null; workouts: Array<{ id: string }> | null }>)
+          .filter((row) => row.name.trim().toLowerCase() !== 'import split')
+          .map((row) => ({ id: row.id, name: row.name, method: row.progression_method, days: row.workouts?.length ?? 0 })),
+      );
     })();
     return () => {
       cancelled = true;
@@ -46,27 +70,38 @@ function Settings(): React.JSX.Element {
         </section>
       )}
 
-      {(coachEnabled || email === ADMIN_EMAIL) && (
-        <section className="settings-card">
-          <h2 className="settings-card-title">Splits</h2>
-          {coachEnabled && (
-            <>
-              <p className="settings-note">
-                Upload a program or describe what you want, and Coach Van sets it up as a new split. Your current splits stay as
-                they are.
-              </p>
-              <button type="button" className="settings-btn" onClick={() => navigate('/onboarding')}>
-                Add a split with Coach Van
-              </button>
-            </>
-          )}
-          {email === ADMIN_EMAIL && (
-            <button type="button" className="settings-btn" onClick={() => navigate('/admin')}>
-              Admin portal
-            </button>
-          )}
-        </section>
-      )}
+      <section className="settings-card">
+        <h2 className="settings-card-title">My splits</h2>
+        <p className="settings-note">
+          Change any split's days, exercises, sets and reps, or how it progresses. Edits only affect your copy.
+        </p>
+        {splits === null ? (
+          <p className="settings-note">Loading…</p>
+        ) : splits.length === 0 ? (
+          <p className="settings-note">You don't have a split yet.</p>
+        ) : (
+          <ul className="settings-split-list">
+            {splits.map((s) => (
+              <li key={s.id}>
+                <button type="button" className="settings-split-row" onClick={() => navigate(`/splits/${s.id}/edit`)}>
+                  <span className="settings-split-name">{s.name}</span>
+                  <span className="settings-split-meta">
+                    {s.days} {s.days === 1 ? 'day' : 'days'} · {PROGRESSION_METHOD_INFO[toProgressionMethod(s.method)].name}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="button" className="settings-btn" onClick={() => navigate('/splits/new')}>
+          New split
+        </button>
+        {email === ADMIN_EMAIL && (
+          <button type="button" className="settings-btn" onClick={() => navigate('/admin')}>
+            Admin portal
+          </button>
+        )}
+      </section>
 
       <section className="settings-card">
         <h2 className="settings-card-title">Historical data</h2>

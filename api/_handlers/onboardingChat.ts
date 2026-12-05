@@ -143,7 +143,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     let split: SplitDraft | null = null;
     if (output.split) {
-      const cleaned = sanitizeSplitDraft(output.split);
+      // A method the lifter picked on the card stands unless the coach chose another.
+      const method = output.split.progressionMethod ?? (current && 'draft' in current ? current.draft.progressionMethod : undefined) ?? 'van';
+      const cleaned = sanitizeSplitDraft({ ...output.split, progressionMethod: method });
       if ('draft' in cleaned) split = cleaned.draft;
     }
     // The counter runs over the intake topics plus one final step: a split to review.

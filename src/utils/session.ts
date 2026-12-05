@@ -5,11 +5,13 @@ export function createLiftSession(
   split: string,
   day: string,
   exercises: Exercise[],
+  progressionMethod?: string,
 ): LiftSession {
   return {
     activityType: 'Lift',
     split,
     day,
+    ...(progressionMethod ? { progressionMethod } : {}),
     exercises: exercises.map((ex) => ({
       name: ex.exercise,
       targetSets: ex.sets,

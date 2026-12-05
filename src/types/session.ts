@@ -100,6 +100,8 @@ export interface LiftSession {
   exercises: SessionExercise[];
   notes?: string;
   startedAt: string;
+  /** The split's progression method ('van' when missing, as in sessions saved before it existed). */
+  progressionMethod?: string;
 }
 
 export type EnduranceActivityType = 'Run' | 'Bike' | 'Swim';

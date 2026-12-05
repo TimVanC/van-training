@@ -51,6 +51,24 @@ function IconChevronRight(): React.JSX.Element {
   );
 }
 
+function IconPencil(): React.JSX.Element {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z" />
+      <path d="M13.5 6.5l3 3" />
+    </svg>
+  );
+}
+
+function IconPlus(): React.JSX.Element {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
 function IconStar({ filled }: { filled: boolean }): React.JSX.Element {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -147,11 +165,10 @@ function SplitSelection(): React.JSX.Element {
             <div key={i} className="day-card day-card--skeleton" style={{ animationDelay: `${i * 60}ms` }} />
           ))}
         </div>
-      ) : splits.length === 0 ? (
-        <p className="analytics-empty-state">No splits found.</p>
       ) : (
         <>
           <div className="selection-list">
+            {splits.length === 0 && <p className="analytics-empty-state">No splits yet. Make your first one below.</p>}
             {splits.map((card, i) => (
               <div
                 key={card.id}
@@ -173,6 +190,14 @@ function SplitSelection(): React.JSX.Element {
                 </button>
                 <button
                   type="button"
+                  className="day-card-star day-card-edit"
+                  aria-label={`Edit ${card.name}`}
+                  onClick={() => navigate(`/splits/${card.id}/edit`)}
+                >
+                  <IconPencil />
+                </button>
+                <button
+                  type="button"
                   className="day-card-star"
                   aria-pressed={card.preferred}
                   aria-label={card.preferred ? `${card.name} is your default split` : `Make ${card.name} your default split`}
@@ -183,9 +208,25 @@ function SplitSelection(): React.JSX.Element {
                 </button>
               </div>
             ))}
+            <button
+              type="button"
+              className="day-card day-card--new dash-animate"
+              style={{ animationDelay: `${splits.length * 55}ms` }}
+              onClick={() => navigate('/splits/new')}
+            >
+              <span className="day-card-new-icon" aria-hidden>
+                <IconPlus />
+              </span>
+              <span className="day-card-body">
+                <span className="day-card-top">
+                  <span className="day-card-name">New split</span>
+                </span>
+                <span className="day-card-sub">Scan one in, build it with Coach Van, or write it yourself</span>
+              </span>
+            </button>
           </div>
           <p className="selection-hint">
-            Star a split to make it your default. The home screen and your reminders follow it; with no star they
+            Tap the pencil to change a split's days, exercises or how it progresses. Star a split to make it your default. The home screen and your reminders follow it; with no star they
             follow whichever split you trained last.
           </p>
         </>
