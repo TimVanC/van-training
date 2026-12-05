@@ -21,8 +21,8 @@ describe('standardLoss', () => {
     expect(standardLoss(21)).toBe(0);
     expect(standardLoss(42)).toBeCloseTo(0.08);
     expect(standardLoss(98)).toBeCloseTo(0.16);
-    expect(standardLoss(365)).toBeCloseTo(0.35);
-    expect(standardLoss(2000)).toBeCloseTo(0.4);
+    expect(standardLoss(365)).toBeCloseTo(0.26);
+    expect(standardLoss(2000)).toBeCloseTo(0.3);
   });
 });
 

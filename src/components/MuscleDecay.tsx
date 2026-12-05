@@ -34,15 +34,15 @@ function MuscleRow({ muscle }: { muscle: DecayMuscle }): React.JSX.Element {
         </span>
         <span className={`decay-pct ${lossTone(muscle.lossPct)}`}>
           −{muscle.lossPct}%
-          {calibrated && <span className="decay-pct-note">textbook {muscle.standardPct}%</span>}
+          {calibrated && <span className="decay-pct-note">avg lifter {muscle.standardPct}%</span>}
         </span>
       </button>
       {open && (
         <div className="decay-detail">
           <p className="decay-detail-note">
             {muscle.events > 0
-              ? `${muscle.eventsScope === 'muscle' ? `From ${muscle.events} ${muscle.group.toLowerCase()} comeback${muscle.events === 1 ? '' : 's'}` : `No ${muscle.group.toLowerCase()} comebacks on record, so from ${muscle.events} across your whole log`} you lose about ${muscle.factor}× the textbook rate: ${muscle.standardPct}% becomes ${muscle.lossPct}%.`
-              : 'No comebacks in your log yet, so this is the textbook curve. Once you train again, the drop you actually see tunes the estimate.'}
+              ? `${muscle.eventsScope === 'muscle' ? `From ${muscle.events} ${muscle.group.toLowerCase()} comeback${muscle.events === 1 ? '' : 's'}` : `No ${muscle.group.toLowerCase()} comebacks on record, so from ${muscle.events} across your whole log`} you lose about ${muscle.factor}× what an average lifter does: ${muscle.standardPct}% becomes ${muscle.lossPct}%.`
+              : 'No comebacks in your log yet, so this is the average-lifter curve from the research. Once you train again, the drop you actually see tunes the estimate.'}
           </p>
           {muscle.exercises.length > 0 && (
             <ul className="decay-lifts">
@@ -100,16 +100,20 @@ function MuscleDecay({ report }: { report: DecayReport }): React.JSX.Element | n
 
       <button type="button" className="decay-how" onClick={() => setShowHow((v) => !v)} aria-expanded={showHow}>
         {calibration.events > 0
-          ? `Tuned by ${calibration.events} comeback${calibration.events === 1 ? '' : 's'} in your log (${calibration.factor}× textbook)`
-          : 'Textbook curve; no comebacks in your log yet'}
+          ? `Tuned by ${calibration.events} comeback${calibration.events === 1 ? '' : 's'} in your log (${calibration.factor}× the average lifter)`
+          : 'Average-lifter curve; no comebacks in your log yet'}
         <span aria-hidden>{showHow ? ' ▴' : ' ▾'}</span>
       </button>
       {showHow && (
         <div className="decay-howbox">
           <p>
-            Textbook: nothing lost for three weeks, about 8% at six weeks, 16% at fourteen, sliding toward 35% after a year. Your own
-            comebacks (a gap of three weeks or more between two sessions of the same lift, strength just before versus the first session
-            back) scale that curve. One comeback nudges it; a dozen set it.
+            The average-lifter curve comes from detraining research: strength holds for about two weeks and the drop becomes measurable
+            after the third week (Bosquet 2013, a meta-analysis of 103 studies; Mujika &amp; Padilla 2000), a three-week break costs
+            about 2–3% (Ogasawara 2013), seven to eight weeks off costs athletes around 14–15%, and pooled losses across studies run
+            5–15% (Encarnação 2022). Past three months the evidence thins out, strength is kept better than muscle size, and gains stay
+            above where you started, so the curve keeps sliding gently and flattens near 30%. Your own comebacks (a gap of three weeks
+            or more between two sessions of the same lift, strength just before versus the first session back) scale that curve. One
+            comeback nudges it; a dozen set it.
           </p>
           {calibration.sample.length > 0 && (
             <ul className="decay-sample">
@@ -119,7 +123,7 @@ function MuscleDecay({ report }: { report: DecayReport }): React.JSX.Element | n
                   <span>
                     {describeGap(e.gapDays)} off ending {formatDate(e.after)}:{' '}
                     <strong>{e.observedLoss >= 0 ? `−${Math.round(e.observedLoss * 100)}%` : `+${Math.round(-e.observedLoss * 100)}%`}</strong>{' '}
-                    <span className="decay-sample-std">(textbook −{Math.round(e.standardLoss * 100)}%)</span>
+                    <span className="decay-sample-std">(avg lifter −{Math.round(e.standardLoss * 100)}%)</span>
                   </span>
                 </li>
               ))}
