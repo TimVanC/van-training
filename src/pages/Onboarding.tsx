@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import ChatScreen from '../components/coach/ChatScreen';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ChatComposer from '../components/coach/ChatComposer';
 import SplitEditor from '../components/split/SplitEditor';
@@ -176,7 +177,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
   const canSend = !sending && !reading && (text.trim().length > 0 || pending.length > 0);
 
   return (
-    <div className="ob-screen">
+    <ChatScreen>
       <header className="ob-header">
         <span className="ob-header-title">Coach Van</span>
         <button type="button" className="ob-header-skip" onClick={leave}>
@@ -295,7 +296,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
           hidden
           onChange={(e) => void handleFiles(e.target.files)}
         />
-    </div>
+    </ChatScreen>
   );
 }
 

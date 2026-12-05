@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ChatScreen from '../components/coach/ChatScreen';
 import { useNavigate } from 'react-router-dom';
 import SplitEditor from '../components/split/SplitEditor';
 import { useCoachEnabled } from '../hooks/useCoachEnabled';
@@ -51,7 +52,7 @@ function ManualSplit(): React.JSX.Element {
   }
 
   return (
-    <div className="ob-screen">
+    <ChatScreen>
       <header className="ob-header">
         <div className="ob-header-lead">
           <button type="button" className="ob-header-back" onClick={() => navigate(-1)} aria-label="Back">
@@ -83,7 +84,7 @@ function ManualSplit(): React.JSX.Element {
           )}
         </SplitEditor>
       </div>
-    </div>
+    </ChatScreen>
   );
 }
 

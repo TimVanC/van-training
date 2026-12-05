@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import ChatScreen from '../components/coach/ChatScreen';
 import { useNavigate } from 'react-router-dom';
 import ChatComposer from '../components/coach/ChatComposer';
 import CoachChartView from '../components/coach/CoachChartView';
@@ -68,7 +69,7 @@ function CoachChat(): React.JSX.Element {
   }
 
   return (
-    <div className="ob-screen">
+    <ChatScreen>
       <header className="ob-header">
         <div className="ob-header-lead">
           <button type="button" className="ob-header-back" onClick={() => navigate('/analytics')} aria-label="Back to progress">
@@ -139,7 +140,7 @@ function CoachChat(): React.JSX.Element {
         hint="Answers come from your own log"
         error={error}
       />
-    </div>
+    </ChatScreen>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ChatScreen from '../components/coach/ChatScreen';
 import { useNavigate, useParams } from 'react-router-dom';
 import SplitEditor from '../components/split/SplitEditor';
 import { invalidateDashboardCache } from '../hooks/useDashboardData';
@@ -146,7 +147,7 @@ function EditSplit(): React.JSX.Element {
   const canDelete = loaded !== null && loaded !== 'missing' && loaded.locked.size === 0;
 
   return (
-    <div className="ob-screen">
+    <ChatScreen>
       <header className="ob-header">
         <div className="ob-header-lead">
           <button type="button" className="ob-header-back" onClick={() => navigate(-1)} aria-label="Back">
@@ -195,7 +196,7 @@ function EditSplit(): React.JSX.Element {
           </>
         )}
       </div>
-    </div>
+    </ChatScreen>
   );
 }
 
