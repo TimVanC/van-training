@@ -3,6 +3,7 @@ import coachChat from './_handlers/coachChat.js';
 import coachStatus from './_handlers/coachStatus.js';
 import deleteAccount from './_handlers/deleteAccount.js';
 import exportData from './_handlers/exportData.js';
+import getDecay from './_handlers/getDecay.js';
 import onboardingChat from './_handlers/onboardingChat.js';
 import saveSplit from './_handlers/saveSplit.js';
 import updateSplit from './_handlers/updateSplit.js';
@@ -17,6 +18,7 @@ const ROUTES: Record<string, Handler> = {
   coachStatus,
   deleteAccount,
   exportData,
+  getDecay,
   onboardingChat,
   saveSplit,
   updateSplit,

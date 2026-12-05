@@ -558,3 +558,59 @@ export function computePeakReport(rows: PeakSetRow[], now: Date, recentWindowDay
     groups,
   };
 }
+
+// ---- Per-lift session series (shared with the muscle-decay estimate) --------
+
+export interface LiftSeriesPoint {
+  date: string;
+  dateEstimated: boolean;
+  /** Best set of the session by estimated 1RM. */
+  weight: number;
+  reps: number;
+  e1rm: number;
+}
+
+export interface LiftSeries {
+  key: string;
+  label: string;
+  group: MuscleGroup;
+  bodyweight: boolean;
+  /** Oldest first. */
+  points: LiftSeriesPoint[];
+}
+
+/**
+ * Every lift lineage with its best set per session, oldest first: the raw
+ * material for anything that compares a lift across time.
+ */
+export function buildLiftSeries(rows: PeakSetRow[]): LiftSeries[] {
+  const acc = new Map<string, { def: LiftDef; sessions: Map<string, LiftSeriesPoint> }>();
+  for (const row of rows) {
+    if (row.excluded) continue;
+    const resolved = resolveLift(row.exerciseName);
+    if (!resolved) continue;
+    const weight = normalizeWeight(resolved.key, row.weight);
+    const e1rm = peakScore(weight, row.reps, resolved.def.bodyweight === true);
+    if (e1rm <= 0) continue;
+    let entry = acc.get(resolved.key);
+    if (!entry) {
+      entry = { def: resolved.def, sessions: new Map() };
+      acc.set(resolved.key, entry);
+    }
+    const existing = entry.sessions.get(row.sessionKey);
+    if (!existing) {
+      entry.sessions.set(row.sessionKey, { date: dateOnly(row.date), dateEstimated: row.dateEstimated, weight, reps: row.reps, e1rm });
+    } else if (e1rm > existing.e1rm) {
+      existing.weight = weight;
+      existing.reps = row.reps;
+      existing.e1rm = e1rm;
+    }
+  }
+  return [...acc].map(([key, { def, sessions }]) => ({
+    key,
+    label: def.label,
+    group: def.group,
+    bodyweight: def.bodyweight === true,
+    points: [...sessions.values()].sort((a, b) => a.date.localeCompare(b.date)),
+  }));
+}

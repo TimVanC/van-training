@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../components/BottomNav';
 import { useDashboardData } from '../hooks/useDashboardData';
+import MuscleDecay from '../components/MuscleDecay';
 import ProgressTabs from '../components/ProgressTabs';
+import { useDecay } from '../hooks/useDecay';
 import type { MuscleHeadReport } from '../lib/muscleHeads.js';
 
 function HeadBars({ report }: { report: MuscleHeadReport }): React.JSX.Element {
@@ -40,6 +42,7 @@ function HeadBars({ report }: { report: MuscleHeadReport }): React.JSX.Element {
 function MuscleLab(): React.JSX.Element {
   const navigate = useNavigate();
   const { data, loading, error, retry } = useDashboardData();
+  const decay = useDecay();
 
   const reports = useMemo(() => {
     // Most-trained groups first, matching the homepage ordering.
@@ -55,6 +58,8 @@ function MuscleLab(): React.JSX.Element {
           <h1 className="selection-title">Where your training lands</h1>
         </div>
       </div>
+
+      {decay.data && <MuscleDecay report={decay.data} />}
 
       <p className="muscle-lab-intro dash-animate">
         Each muscle group broken into its heads and regions, weighted by the working sets

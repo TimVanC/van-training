@@ -6465,3 +6465,275 @@ button.plan-badge::after {
   font-size: 0.78rem;
   color: var(--text-secondary);
 }
+
+/* ===== Muscle decay ===== */
+
+.decay-card {
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 1rem;
+}
+
+.decay-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.decay-title {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.decay-count {
+  flex-shrink: 0;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--danger);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.decay-intro {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.decay-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.decay-row {
+  border-bottom: 1px solid var(--border);
+}
+
+.decay-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0.1rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.decay-row-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.decay-group {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.decay-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.decay-pct {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.decay-pct--low { color: var(--accent-yellow); }
+.decay-pct--mid { color: var(--accent); }
+.decay-pct--high { color: var(--danger); }
+
+.decay-pct-note {
+  margin-top: 0.2rem;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.decay-detail {
+  padding: 0 0.1rem 0.8rem;
+  animation: dash-fade-up 0.2s ease both;
+}
+
+.decay-detail-note {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.decay-lifts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.decay-lift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.decay-lift-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decay-lift-nums {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.decay-lift-arrow {
+  color: var(--text-muted);
+}
+
+.decay-lift-now {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.decay-lift-pct {
+  min-width: 2.6rem;
+  text-align: right;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.decay-how {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.3rem 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.decay-how:hover {
+  color: var(--text-secondary);
+}
+
+.decay-howbox {
+  margin-top: 0.4rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  animation: dash-fade-up 0.2s ease both;
+}
+
+.decay-howbox p {
+  margin: 0;
+}
+
+.decay-sample {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.decay-sample li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.decay-sample strong {
+  color: var(--text-primary);
+}
+
+.decay-sample-std {
+  color: var(--text-muted);
+}
+
+/* Home strip */
+.decay-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.decay-strip-lead {
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.decay-strip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.decay-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-primary);
+  font-size: 0.76rem;
+}
+
+.decay-chip-group {
+  font-weight: 700;
+}
+
+.decay-chip-gap {
+  color: var(--text-muted);
+}
+
+.decay-chip-pct {
+  color: var(--danger);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.decay-chip--more {
+  color: var(--text-muted);
+}

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../components/BottomNav';
 import { useDashboardData } from '../hooks/useDashboardData';
+import { useDecay } from '../hooks/useDecay';
+import { describeGap } from '../lib/decay.js';
 import type {
   DashboardMuscleGroup,
   DashboardResponse,
@@ -354,6 +356,7 @@ function DashboardSkeleton(): React.JSX.Element {
 function Dashboard(): React.JSX.Element {
   const navigate = useNavigate();
   const { data, loading, error, retry } = useDashboardData();
+  const decay = useDecay();
   const [showMuscleInfo, setShowMuscleInfo] = useState(false);
 
   const nextDay = data?.rotation?.nextDayName ?? null;
@@ -629,6 +632,36 @@ function Dashboard(): React.JSX.Element {
                 </div>
               </div>
             )}
+          </section>
+        )}
+
+        {/* --- Muscle decay: muscles left alone past three weeks ------------ */}
+        {decay.data && decay.data.decaying.length > 0 && (
+          <section className="dash-section">
+            <div className="dash-section-head dash-animate">
+              <h2 className="dash-section-title">Time off</h2>
+              <button type="button" className="dash-section-link" onClick={() => navigate('/muscles')}>
+                Muscle Lab →
+              </button>
+            </div>
+            <button type="button" className="dash-card dash-strip-card decay-strip dash-animate" onClick={() => navigate('/muscles')}>
+              <span className="decay-strip-lead">
+                {decay.data.decaying.length === 1
+                  ? 'One muscle has gone three weeks without a logged workout.'
+                  : `${decay.data.decaying.length} muscles have gone three weeks or more without a logged workout.`}
+              </span>
+              <span className="decay-strip-chips">
+                {decay.data.decaying.slice(0, 5).map((m) => (
+                  <span key={m.group} className="decay-chip">
+                    <span className="decay-chip-group">{m.group}</span>
+                    <span className="decay-chip-gap">{describeGap(m.daysSince)}</span>
+                    <span className="decay-chip-pct">−{m.lossPct}%</span>
+                  </span>
+                ))}
+                {decay.data.decaying.length > 5 && <span className="decay-chip decay-chip--more">+{decay.data.decaying.length - 5}</span>}
+              </span>
+              <span className="dash-strip-link">See the estimate per lift →</span>
+            </button>
           </section>
         )}
 
