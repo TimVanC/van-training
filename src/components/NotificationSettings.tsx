@@ -5,11 +5,13 @@ import { defaultPreferences, loadPreferences, savePreferences } from '../utils/n
 import {
   disablePush,
   enablePush,
-  getCurrentSubscription,
+  ensurePushSubscription,
   isIos,
   isPushSupported,
   isStandalone,
   notificationPermission,
+  registeredDeviceCount,
+  type PushHealth,
 } from '../utils/push';
 
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -47,6 +49,8 @@ function NotificationSettings({ userId }: { userId: string }): React.JSX.Element
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
+  const [health, setHealth] = useState<PushHealth | null>(null);
+  const [devices, setDevices] = useState<number | null>(null);
   const supported = isPushSupported();
 
   useEffect(() => {
@@ -57,10 +61,12 @@ function NotificationSettings({ userId }: { userId: string }): React.JSX.Element
       setPrefs(loadedPrefs);
       setLoaded(true);
       // Re-attach silently if reminders are on but this device lost its
-      // subscription (new phone, cleared data) and permission is still granted.
-      if (loadedPrefs.enabled && isPushSupported() && notificationPermission() === 'granted') {
-        const existing = await getCurrentSubscription();
-        if (!existing && !cancelled) await enablePush(userId);
+      // subscription (new phone, cleared data, or the phone dropped it).
+      if (loadedPrefs.enabled) {
+        const result = await ensurePushSubscription(userId);
+        if (cancelled) return;
+        setHealth(result);
+        setDevices(await registeredDeviceCount(userId));
       }
     })();
     return () => {
@@ -92,6 +98,8 @@ function NotificationSettings({ userId }: { userId: string }): React.JSX.Element
     setBusy(false);
     if (result === 'subscribed') {
       await persist({ ...prefs, enabled: true });
+      setHealth('ok');
+      setDevices(await registeredDeviceCount(userId));
       setStatus({ kind: 'ok', text: 'Reminders are on for this device.' });
     } else if (result === 'denied') {
       setStatus({
@@ -117,7 +125,7 @@ function NotificationSettings({ userId }: { userId: string }): React.JSX.Element
       if (!response.ok) {
         setStatus({ kind: 'error', text: body.error ?? 'Test failed. Try again.' });
       } else if ((body.sent ?? 0) === 0) {
-        setStatus({ kind: 'error', text: 'No device accepted the test. Toggle reminders off and on, then retry.' });
+        setStatus({ kind: 'error', text: 'No device accepted the test. Tap "Register this device", then retry.' });
       } else {
         setStatus({ kind: 'ok', text: 'Sent. Check your notifications.' });
       }
@@ -147,6 +155,25 @@ function NotificationSettings({ userId }: { userId: string }): React.JSX.Element
       </div>
 
       {loaded && !supported && !prefs.enabled && <p className="settings-note settings-note--warn">{unsupportedMessage()}</p>}
+
+      {prefs.enabled && health && (
+        <p className={`settings-status settings-status--${health === 'ok' ? 'ok' : 'error'}`}>
+          {health === 'ok'
+            ? `This device is registered${devices && devices > 1 ? ` (${devices} devices in total)` : ''}.`
+            : health === 'unsupported'
+              ? `Reminders can't reach this device. ${unsupportedMessage()}`
+              : health === 'needs-permission'
+                ? notificationPermission() === 'denied'
+                  ? 'Notifications are blocked for Van Training on this device. Allow them in your phone Settings → Notifications, then come back here.'
+                  : 'This device is not registered. Tap the button below to turn notifications on here.'
+                : "This device couldn't be registered. Tap the button below to try again."}
+        </p>
+      )}
+      {prefs.enabled && health && health !== 'ok' && health !== 'unsupported' && (
+        <button type="button" className="settings-btn" onClick={() => void handleMasterToggle(true)} disabled={busy}>
+          Register this device
+        </button>
+      )}
 
       {prefs.enabled && (
         <>

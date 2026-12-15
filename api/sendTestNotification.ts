@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { computeUpNext, testMessage, type UpNextSession, type UpNextSplit } from '../src/lib/reminders.js';
-import { sendToSubscriptions, type SubscriptionRow } from './_lib/push.js';
+import { deliver } from './_lib/deliver.js';
 
 interface SessionQueryRow {
   date: string;
@@ -16,7 +16,10 @@ function unwrap<T>(value: T | T[] | null): T | null {
   return value;
 }
 
-/** Sends a test push to every device the signed-in user has subscribed. */
+/**
+ * Sends a test to the signed-in user over one channel: push (default) or, with
+ * `{ "channel": "sms" }`, a text. No fallback, so the result is about that channel.
+ */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -45,8 +48,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
     const userId = authResult.data.user.id;
 
-    const [subsResult, sessionsResult, splitsResult] = await Promise.all([
-      supabase.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').eq('user_id', userId),
+    const channel = (req.body as { channel?: unknown } | undefined)?.channel === 'sms' ? 'sms' : 'push';
+
+    const [sessionsResult, splitsResult] = await Promise.all([
       supabase
         .from('sessions')
         .select('date, workouts(name, splits(name))')
@@ -54,15 +58,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         .order('date', { ascending: true }),
       supabase.from('splits').select('name, is_preferred, workouts(name, order_index)').eq('user_id', userId),
     ]);
-    if (subsResult.error) throw subsResult.error;
     if (sessionsResult.error) throw sessionsResult.error;
     if (splitsResult.error) throw splitsResult.error;
-
-    const subscriptions = (subsResult.data ?? []) as SubscriptionRow[];
-    if (subscriptions.length === 0) {
-      res.status(400).json({ error: 'No subscribed devices. Turn on reminders first.' });
-      return;
-    }
 
     const sessions: UpNextSession[] = ((sessionsResult.data ?? []) as SessionQueryRow[]).map((s) => {
       const workout = unwrap(s.workouts);
@@ -79,8 +76,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       splits.map((s) => ({ name: s.name, isPreferred: s.is_preferred === true, workouts: s.workouts ?? [] })),
     );
 
-    const result = await sendToSubscriptions(supabase, subscriptions, testMessage(upNext));
-    res.status(200).json(result);
+    const result = await deliver(supabase, userId, testMessage(upNext), {
+      kind: 'test',
+      prefer: channel,
+      fallback: false,
+      capped: false,
+    });
+    if (!result.channel) {
+      res.status(400).json({ error: result.errors[channel] ?? 'Not delivered', sent: 0 });
+      return;
+    }
+    res.status(200).json({ sent: result.sent, channel: result.channel });
   } catch (error) {
     console.error('Error in sendTestNotification:', error);
     res.status(500).json({ error: 'Internal Server Error' });

@@ -15,6 +15,7 @@ import ManualSplit from './pages/ManualSplit';
 import NewSplit from './pages/NewSplit';
 import Settings from './pages/Settings';
 import { Privacy, Terms } from './pages/Legal';
+import PushHealthBanner from './components/PushHealthBanner';
 import SetHistory from './pages/SetHistory';
 import Onboarding from './pages/Onboarding';
 import CoachChat from './pages/CoachChat';
@@ -128,7 +129,9 @@ function App(): React.JSX.Element {
   }
 
   return (
-    <Routes>
+    <>
+      {user && <PushHealthBanner userId={user.id} />}
+      <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
       <Route path="/forgot-password" element={user ? <Navigate to="/" replace /> : <ForgotPassword />} />
@@ -172,7 +175,8 @@ function App(): React.JSX.Element {
       <Route path="/settings" element={user ? <Settings /> : <Navigate to="/login" replace />} />
       <Route path="/settings/history" element={user ? <SetHistory /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }
 

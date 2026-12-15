@@ -124,3 +124,47 @@ export async function disablePush(): Promise<void> {
   }
   await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
 }
+
+export type PushHealth =
+  /** This device has a live subscription recorded on the server. */
+  | 'ok'
+  /** Reminders are on but this device has not granted (or has revoked) permission. */
+  | 'needs-permission'
+  /** Permission is fine but subscribing or saving failed. */
+  | 'error'
+  /** This browser cannot do push (on iPhone: not opened from the Home Screen). */
+  | 'unsupported';
+
+/**
+ * Makes sure this device is still registered for push, without prompting.
+ * Phones drop push subscriptions on their own (iOS especially, after an
+ * update or a long gap), and the server deletes ones that bounce, so this
+ * runs on every app open to put the registration back.
+ */
+export async function ensurePushSubscription(userId: string): Promise<PushHealth> {
+  if (!isPushSupported()) return 'unsupported';
+  if (Notification.permission !== 'granted') return 'needs-permission';
+  try {
+    const registration = await getRegistration();
+    if (!registration) return 'error';
+    await navigator.serviceWorker.ready;
+    const subscription =
+      (await registration.pushManager.getSubscription()) ??
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY as string),
+      }));
+    return (await storeSubscription(userId, subscription)) ? 'ok' : 'error';
+  } catch {
+    return 'error';
+  }
+}
+
+/** How many devices the server can currently push to for this user. */
+export async function registeredDeviceCount(userId: string): Promise<number> {
+  const { count } = await supabase
+    .from('push_subscriptions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  return count ?? 0;
+}

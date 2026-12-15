@@ -6819,3 +6819,128 @@ button.plan-badge::after {
 .auth-legal a {
   color: var(--text-secondary);
 }
+
+/* Notifications: health banner, delivery log, nutrition targets */
+
+.push-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.9rem 0.55rem;
+  background: var(--warning);
+  color: #1a0d00;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.push-banner span {
+  flex: 1;
+}
+
+.push-banner a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.push-banner button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0 0.2rem;
+  cursor: pointer;
+}
+
+.delivery-log,
+.nutrition-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.delivery-log-row {
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.delivery-log-row--sent {
+  border-left-color: var(--success, #22c55e);
+}
+
+.delivery-log-row--failed {
+  border-left-color: var(--danger);
+}
+
+.delivery-log-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.delivery-log-head time {
+  color: var(--text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.delivery-log-outcome {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.nutrition-field {
+  margin: 0;
+}
+
+.nutrition-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.nutrition-input .input-field {
+  min-width: 0;
+  width: 100%;
+}
+
+.nutrition-unit {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  width: 1.6rem;
+}
+
+.nutrition-preview li {
+  display: flex;
+  gap: 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.nutrition-preview strong {
+  color: var(--text-primary);
+}
+
+.nutrition-preview-time {
+  flex-shrink: 0;
+  width: 4.4rem;
+  font-weight: 600;
+  color: var(--accent);
+}
