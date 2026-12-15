@@ -4,6 +4,7 @@ import coachStatus from './_handlers/coachStatus.js';
 import deleteAccount from './_handlers/deleteAccount.js';
 import exportData from './_handlers/exportData.js';
 import getDecay from './_handlers/getDecay.js';
+import neonAuth from './_handlers/neonAuthProxy.js';
 import onboardingChat from './_handlers/onboardingChat.js';
 import saveSplit from './_handlers/saveSplit.js';
 import updateSplit from './_handlers/updateSplit.js';
@@ -19,6 +20,7 @@ const ROUTES: Record<string, Handler> = {
   deleteAccount,
   exportData,
   getDecay,
+  neonAuth,
   onboardingChat,
   saveSplit,
   updateSplit,

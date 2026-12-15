@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/neon-auth/(.*)",
+      "destination": "/api/app?route=neonAuth&path=$1"
+    },
+    {
       "source": "/api/(coachChat|coachStatus|deleteAccount|exportData|getDecay|onboardingChat|saveSplit|updateSplit)",
       "destination": "/api/app?route=$1"
     },

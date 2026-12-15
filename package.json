@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
+    "@neon/neon-js": "^0.10.2",
     "@supabase/supabase-js": "^2.99.3",
     "googleapis": "^171.4.0",
     "react": "^19.2.0",
