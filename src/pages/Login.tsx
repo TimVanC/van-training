@@ -66,6 +66,9 @@ function Login(): React.JSX.Element {
         <p className="auth-footer-link">
           Need an account? <Link to="/signup">Sign up</Link>
         </p>
+        <p className="auth-legal">
+          Van Training is operated by Vanhaus. <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link>
+        </p>
       </div>
     </div>
   );

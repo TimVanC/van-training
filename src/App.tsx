@@ -14,6 +14,7 @@ import EditSplit from './pages/EditSplit';
 import ManualSplit from './pages/ManualSplit';
 import NewSplit from './pages/NewSplit';
 import Settings from './pages/Settings';
+import { Privacy, Terms } from './pages/Legal';
 import SetHistory from './pages/SetHistory';
 import Onboarding from './pages/Onboarding';
 import CoachChat from './pages/CoachChat';
@@ -132,6 +133,8 @@ function App(): React.JSX.Element {
       <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
       <Route path="/forgot-password" element={user ? <Navigate to="/" replace /> : <ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route
         path="/"
         element={

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import AccountSettings from '../components/AccountSettings';
 import BottomNav from '../components/BottomNav';
 import NotificationSettings from '../components/NotificationSettings';
+import SmsSettings from '../components/SmsSettings';
 import { supabase } from '../utils/supabaseClient';
 import { isIos, isStandalone } from '../utils/push';
 
@@ -58,6 +59,8 @@ function Settings(): React.JSX.Element {
       <h1>Settings</h1>
 
       {userId && <NotificationSettings userId={userId} />}
+
+      {userId && email === ADMIN_EMAIL && <SmsSettings userId={userId} />}
 
       {!standalone && (
         <section className="settings-card">
