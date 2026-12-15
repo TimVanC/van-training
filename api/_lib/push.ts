@@ -42,7 +42,8 @@ export async function sendToSubscriptions(
   message: ReminderMessage,
 ): Promise<SendResult> {
   configureWebPush();
-  const payload = JSON.stringify(message);
+  // Every push is titled with the app name; what it is about leads the body.
+  const payload = JSON.stringify({ ...message, title: 'Van Training', body: `${message.title}. ${message.body}` });
   const result: SendResult = { sent: 0, failed: 0, removed: 0 };
   const gone: string[] = [];
 
