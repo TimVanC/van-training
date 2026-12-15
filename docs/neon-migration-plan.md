@@ -47,7 +47,9 @@ Neon's login keeps the session in a cookie on Neon's domain, not van.training's.
 
 1. Create the Neon project `van-training`: Postgres 17 (matches Supabase), region aws-us-east-1 (next to Vercel's functions), autoscaling capped at 0.25 CU. Turn on the Data API with Managed Better Auth.
 2. On a git branch, build a throwaway sign-in page and deploy it as a Vercel preview.
-3. Use the branch's fixed preview link (Vercel keeps one link per branch that always shows its latest deploy). On your iPhone and your friend's phone, add it to the Home Screen as a second icon, e.g. "VT Test". A home-screen app keeps its own login, separate from Safari's, and that icon is how you actually use van-training, so test inside it rather than only in Safari.
+3. Open `https://test.van.training/neon-test.html`. On your iPhone and your friend's phone, add it to the Home Screen as a second icon, "VT Test". A home-screen app keeps its own login, separate from Safari's, and that icon is how you actually use van-training, so test inside it rather than only in Safari.
+
+   The test address is served by a separate Vercel project, `van-training-neon-test`, not by the live project. Vercel puts its own login wall on every address of the live project except the live domains, so branch previews there can't be opened from a home-screen icon or by your friend. To update the test site, deploy a clean copy of the `neon-migration` branch to that project with `vercel deploy --prod`.
 4. Inside the test icon: sign up, sign in, force-close it, reopen it, and check again the next day.
 5. If the session doesn't stick, route the auth calls through van.training's own domain (a Vercel rewrite to the Neon auth URL) so the cookie becomes first-party, then retest.
 

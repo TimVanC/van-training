@@ -12,6 +12,10 @@ import { SupabaseAuthAdapter } from '@neon/neon-js/auth/vanilla/adapters';
 const NEON_AUTH_URL =
   'https://ep-frosty-sun-awjxzejw.neonauth.c-12.us-east-1.aws.neon.tech/neondb/auth';
 
+// Data service for the same test copy. Only ever called with the signed-in person's token.
+const NEON_DATA_API_URL =
+  'https://ep-frosty-sun-awjxzejw.apirest.c-12.us-east-1.aws.neon.tech/neondb/rest/v1';
+
 type Mode = 'direct' | 'proxied';
 const MODES: Mode[] = ['proxied', 'direct'];
 
@@ -94,6 +98,83 @@ async function refresh(mode: Mode, force = false) {
 
 async function refreshAll(force = false) {
   await Promise.all(MODES.map((m) => refresh(m, force)));
+  await showMyData();
+}
+
+/** Read the signed-in person's own rows through the data service, using their token. */
+async function showMyData() {
+  const el = $<HTMLDivElement>('mydata');
+  const { data } = await clients.proxied.getSession();
+  const token = data.session?.access_token;
+  if (!token) {
+    el.textContent = '';
+    return;
+  }
+  try {
+    const get = async (path: string) => {
+      const res = await fetch(`${NEON_DATA_API_URL}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+      return (await res.json()) as Array<Record<string, unknown>>;
+    };
+    const [sessions, splits] = await Promise.all([
+      get('sessions?select=id,date&order=date.desc'),
+      get('splits?select=name'),
+    ]);
+    const last = sessions[0]?.date ? new Date(String(sessions[0].date)).toLocaleDateString() : 'none';
+    el.textContent =
+      `Your data on the Neon copy: ${sessions.length} workouts (latest ${last}), ` +
+      `${splits.length} splits${splits.length ? `: ${splits.map((s) => s.name).join(', ')}` : ''}`;
+  } catch (err) {
+    el.textContent = `Could not read data: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function authPost(path: string, body: unknown): Promise<{ ok: boolean; message: string }> {
+  const res = await fetch(`/neon-auth/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  let message = text;
+  try {
+    message = (JSON.parse(text) as { message?: string }).message ?? text;
+  } catch {
+    /* plain text */
+  }
+  return { ok: res.ok, message };
+}
+
+/** For accounts copied from Supabase: they have no password until one is set by email link. */
+async function sendSetPasswordLink() {
+  const email = emailInput.value.trim();
+  if (!email) {
+    log('Enter your Van Training email first.');
+    return;
+  }
+  const { ok, message } = await authPost('request-password-reset', {
+    email,
+    redirectTo: `${location.origin}/neon-test.html`,
+  });
+  log(ok ? 'If that email has an account, a set-password link is on its way. Open it on this phone.' : `Could not send the link: ${message}`);
+}
+
+const resetToken = new URLSearchParams(location.search).get('token');
+
+async function setNewPassword() {
+  const newPassword = passwordInput.value;
+  if (!resetToken || newPassword.length < 8) {
+    log('Type a new password of at least 8 characters in the password box first.');
+    return;
+  }
+  const { ok, message } = await authPost('reset-password', { newPassword, token: resetToken });
+  if (!ok) {
+    log(`Could not set the password: ${message}`);
+    return;
+  }
+  history.replaceState(null, '', '/neon-test.html');
+  $('reset-row').hidden = true;
+  log('Password set. Now enter your email and that password, and tap "Sign in".');
 }
 
 async function signUp() {
@@ -155,6 +236,15 @@ $('btn-signup').addEventListener('click', () => void signUp());
 $('btn-signin').addEventListener('click', () => void signIn());
 $('btn-signout').addEventListener('click', () => void signOut());
 $('btn-check').addEventListener('click', () => void refreshAll(true));
+$('btn-link').addEventListener('click', () => void sendSetPasswordLink());
+$('btn-setpw').addEventListener('click', () => void setNewPassword());
+if (resetToken) {
+  $('reset-row').hidden = false;
+  log('Set-password link opened. Type a new password in the password box, then tap "Set new password".');
+}
+if (new URLSearchParams(location.search).get('error')) {
+  log('That set-password link is invalid or has expired. Send a new one.');
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void refreshAll(true);
 });

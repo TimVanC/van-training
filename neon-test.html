@@ -14,6 +14,7 @@
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <style>
       :root { color-scheme: dark; }
+      [hidden] { display: none !important; }
       body {
         margin: 0;
         padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);
@@ -53,6 +54,8 @@
       <div class="detail"></div>
     </div>
 
+    <div class="card"><div class="detail" id="mydata"></div></div>
+
     <input id="email" type="email" autocomplete="username" placeholder="Email" />
     <input id="password" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" />
     <div class="row">
@@ -60,6 +63,12 @@
       <button id="btn-signin">Sign in</button>
       <button id="btn-check" class="secondary">Check again</button>
       <button id="btn-signout" class="secondary">Sign out</button>
+    </div>
+    <div class="row" id="reset-row" hidden>
+      <button id="btn-setpw">Set new password</button>
+    </div>
+    <div class="row">
+      <button id="btn-link" class="secondary">Real account: email me a set-password link</button>
     </div>
     <pre id="log"></pre>
 
