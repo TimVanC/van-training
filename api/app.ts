@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import appLink from './_handlers/appLink.js';
 import coachChat from './_handlers/coachChat.js';
 import coachStatus from './_handlers/coachStatus.js';
+import connectedApps from './_handlers/connectedApps.js';
 import deleteAccount from './_handlers/deleteAccount.js';
 import exportData from './_handlers/exportData.js';
 import getDecay from './_handlers/getDecay.js';
@@ -14,8 +16,10 @@ export const config = { maxDuration: 60 };
 type Handler = (req: VercelRequest, res: VercelResponse) => void | Promise<void>;
 
 const ROUTES: Record<string, Handler> = {
+  appLink,
   coachChat,
   coachStatus,
+  connectedApps,
   deleteAccount,
   exportData,
   getDecay,

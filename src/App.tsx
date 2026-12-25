@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import CalendarPage from './pages/CalendarPage';
 import MuscleLab from './pages/MuscleLab';
@@ -19,12 +19,14 @@ import PushHealthBanner from './components/PushHealthBanner';
 import SetHistory from './pages/SetHistory';
 import Onboarding from './pages/Onboarding';
 import CoachChat from './pages/CoachChat';
+import ConnectApp from './pages/ConnectApp';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import { supabase } from './utils/supabaseClient';
 import { getSession } from './utils/auth';
+import { nextPath } from './lib/connectedApps';
 
 const onboardedKey = (userId: string) => `van_training_onboarded:${userId}`;
 
@@ -64,6 +66,7 @@ function App(): React.JSX.Element {
   // (token refreshes) don't send them back to it this session.
   const onboardingDismissed = useRef(false);
   const navigate = useNavigate();
+  const { search } = useLocation();
 
   useEffect(() => {
     let mounted = true;
@@ -132,10 +135,11 @@ function App(): React.JSX.Element {
     <>
       {user && <PushHealthBanner userId={user.id} />}
       <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
+      <Route path="/login" element={user ? <Navigate to={nextPath(search)} replace /> : <Login />} />
+      <Route path="/signup" element={user ? <Navigate to={nextPath(search)} replace /> : <Signup />} />
       <Route path="/forgot-password" element={user ? <Navigate to="/" replace /> : <ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/connect/:app" element={<ConnectApp user={user} />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route

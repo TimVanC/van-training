@@ -42,7 +42,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
     const { supabase, userId } = auth;
 
-    const [splits, sessions, history, checkins, notificationSettings] = await Promise.all([
+    const [splits, sessions, history, checkins, notificationSettings, connectedApps] = await Promise.all([
       ownRows(
         supabase,
         'splits',
@@ -63,6 +63,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       ),
       ownRows(supabase, 'workout_checkins', '*', userId),
       ownRows(supabase, 'notification_settings', '*', userId),
+      ownRows(supabase, 'connected_apps', 'app, created_at, last_used_at', userId),
     ]);
 
     // Per-exercise notes, keyed to sessions by id. Additive: an export must
@@ -89,6 +90,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       importedHistory: history,
       checkins,
       notificationSettings,
+      connectedApps,
     });
   } catch (error) {
     console.error('Error in exportData:', error);

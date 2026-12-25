@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AccountSettings from '../components/AccountSettings';
 import BottomNav from '../components/BottomNav';
+import ConnectedApps from '../components/ConnectedApps';
 import NotificationSettings from '../components/NotificationSettings';
 import DeliveryLog from '../components/DeliveryLog';
 import NutritionSettings from '../components/NutritionSettings';
@@ -122,6 +123,8 @@ function Settings(): React.JSX.Element {
           Edit logged sets
         </button>
       </section>
+
+      {userId && <ConnectedApps />}
 
       <AccountSettings email={email} />
 

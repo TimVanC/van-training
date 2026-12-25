@@ -5,6 +5,7 @@ import ChatComposer from '../components/coach/ChatComposer';
 import SplitEditor from '../components/split/SplitEditor';
 import { invalidateDashboardCache } from '../hooks/useDashboardData';
 import { invalidateExerciseCatalog, useExerciseCatalog } from '../hooks/useExerciseCatalog';
+import { nextPath, pathAfterSplit } from '../lib/connectedApps';
 import type { SplitDraft } from '../lib/splitDraft.js';
 import type { ChatAttachment, ChatTurn, OnboardingChatResponse } from '../types/onboarding';
 import { ATTACHMENT_ACCEPT, AttachmentError, fileToAttachment } from '../utils/attachments';
@@ -65,6 +66,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
   const mode: Mode = handoff ? 'handoff' : requested === 'scan' || requested === 'coach' ? requested : 'onboarding';
   // Existing users come through the hub; they go back to their splits, not the home redirect.
   const fromHub = mode !== 'onboarding';
+  const home = fromHub ? '/lift' : '/';
   const catalog = useExerciseCatalog();
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState<SplitDraft | null>(handoff);
@@ -157,7 +159,7 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
     if (!draft || saving) return;
     setSaveError(null);
     setSaving(true);
-    const result = await postCoachJson<{ splitName: string }>('/api/saveSplit', { draft });
+    const result = await postCoachJson<{ splitId: string }>('/api/saveSplit', { draft });
     if (!result.ok) {
       setSaving(false);
       setSaveError(result.error);
@@ -166,12 +168,12 @@ function Onboarding({ onDone }: { onDone: (saved: boolean) => void }): React.JSX
     invalidateDashboardCache();
     invalidateExerciseCatalog();
     onDone(true);
-    navigate(fromHub ? '/lift' : '/', { replace: true });
+    navigate(pathAfterSplit(`?${params.toString()}`, result.data.splitId, home), { replace: true });
   }
 
   function leave(): void {
     onDone(false);
-    navigate(fromHub ? '/lift' : '/', { replace: true });
+    navigate(nextPath(`?${params.toString()}`, home), { replace: true });
   }
 
   const canSend = !sending && !reading && (text.trim().length > 0 || pending.length > 0);

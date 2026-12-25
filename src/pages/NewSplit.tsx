@@ -1,5 +1,6 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCoachEnabled } from '../hooks/useCoachEnabled';
+import { withNext } from '../lib/connectedApps';
 
 function IconChevronLeft(): React.JSX.Element {
   return (
@@ -46,6 +47,7 @@ const IconManual = () => (
  */
 function NewSplit(): React.JSX.Element {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const coachEnabled = useCoachEnabled();
 
   return (
@@ -63,7 +65,7 @@ function NewSplit(): React.JSX.Element {
       <div className="selection-list">
         {coachEnabled && (
           <>
-            <button type="button" className="door dash-animate" onClick={() => navigate('/onboarding?mode=scan')}>
+            <button type="button" className="door dash-animate" onClick={() => navigate(withNext('/onboarding?mode=scan', search))}>
               <span className="door-icon door-icon--scan">
                 <IconScan />
               </span>
@@ -75,7 +77,7 @@ function NewSplit(): React.JSX.Element {
                 <IconChevronRight />
               </span>
             </button>
-            <button type="button" className="door dash-animate" style={{ animationDelay: '55ms' }} onClick={() => navigate('/onboarding?mode=coach')}>
+            <button type="button" className="door dash-animate" style={{ animationDelay: '55ms' }} onClick={() => navigate(withNext('/onboarding?mode=coach', search))}>
               <span className="door-icon door-icon--coach">
                 <IconCoach />
               </span>
@@ -89,7 +91,7 @@ function NewSplit(): React.JSX.Element {
             </button>
           </>
         )}
-        <button type="button" className="door dash-animate" style={{ animationDelay: '110ms' }} onClick={() => navigate('/splits/new/manual')}>
+        <button type="button" className="door dash-animate" style={{ animationDelay: '110ms' }} onClick={() => navigate(withNext('/splits/new/manual', search))}>
           <span className="door-icon door-icon--manual">
             <IconManual />
           </span>

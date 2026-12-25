@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { connectingAppName, nextPath } from '../lib/connectedApps';
 import { supabase } from '../utils/supabaseClient';
 
 function Login(): React.JSX.Element {
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const connecting = connectingAppName(search);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -25,13 +28,14 @@ function Login(): React.JSX.Element {
       return;
     }
 
-    navigate('/');
+    navigate(nextPath(search));
   }
 
   return (
     <div className="page">
       <div className="auth-card">
         <h1>Login</h1>
+        {connecting && <p className="auth-connecting">Sign in to connect Van Training to {connecting}.</p>}
         <form onSubmit={handleLogin} className="input-group">
           <label className="input-label">
             Email
@@ -64,7 +68,7 @@ function Login(): React.JSX.Element {
         </form>
         {error ? <p className="auth-error">{error}</p> : null}
         <p className="auth-footer-link">
-          Need an account? <Link to="/signup">Sign up</Link>
+          Need an account? <Link to={`/signup${search}`}>Sign up</Link>
         </p>
         <p className="auth-legal">
           Van Training is operated by Vanhaus. <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link>

@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { connectingAppName, nextPath } from '../lib/connectedApps';
 import { supabase } from '../utils/supabaseClient';
 
 function Signup(): React.JSX.Element {
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const connecting = connectingAppName(search);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
@@ -40,11 +43,11 @@ function Signup(): React.JSX.Element {
 
       if (signInError) {
         // Account was created but auto-login failed — fall back to login screen.
-        navigate('/login');
+        navigate(`/login${search}`);
         return;
       }
 
-      navigate('/');
+      navigate(nextPath(search));
     } catch {
       setError('Signup failed');
     } finally {
@@ -56,6 +59,7 @@ function Signup(): React.JSX.Element {
     <div className="page">
       <div className="auth-card">
         <h1>Sign Up</h1>
+        {connecting && <p className="auth-connecting">Create your account, then connect it to {connecting}.</p>}
         <form onSubmit={handleSignup} className="input-group">
           <label className="input-label">
             Email
@@ -96,7 +100,7 @@ function Signup(): React.JSX.Element {
         </form>
         {error ? <p className="auth-error">{error}</p> : null}
         <p className="auth-footer-link">
-          Already have an account? <Link to="/login">Login</Link>
+          Already have an account? <Link to={`/login${search}`}>Login</Link>
         </p>
       </div>
     </div>

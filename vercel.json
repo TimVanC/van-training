@@ -1,7 +1,13 @@
 {
+  "headers": [
+    {
+      "source": "/connect/(.*)",
+      "headers": [{ "key": "X-Frame-Options", "value": "DENY" }]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/api/(coachChat|coachStatus|deleteAccount|exportData|getDecay|onboardingChat|saveSplit|updateSplit)",
+      "source": "/api/(appLink|coachChat|coachStatus|connectedApps|deleteAccount|exportData|getDecay|onboardingChat|saveSplit|updateSplit)",
       "destination": "/api/app?route=$1"
     },
     {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../utils/supabaseClient';
+import { isImportSplit } from '../lib/connectedApps';
 import { describeSplitDays } from '../lib/rotation.js';
 import { invalidateDashboardCache } from '../hooks/useDashboardData';
 
@@ -17,10 +18,6 @@ interface SplitCard {
   preferred: boolean;
   /** "Push / Pull / Legs / Upper / Lower", from the split's own day names. */
   summary: string;
-}
-
-function isImportSplit(name: string): boolean {
-  return name.trim().toLowerCase() === 'import split';
 }
 
 function toCard(row: SplitRow): SplitCard {

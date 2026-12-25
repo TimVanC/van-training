@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 const OPERATOR = 'Vanhaus';
 const CONTACT_EMAIL = 'timvancau@gmail.com';
-const UPDATED = 'December 15, 2026';
+const UPDATED = 'December 25, 2026';
 
 function LegalPage({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
@@ -109,6 +109,14 @@ export function Privacy(): React.JSX.Element {
         Your mobile number is used only to send the text reminders you opted in to. We do not sell, rent or share
         mobile numbers or text messaging consent with third parties or affiliates for marketing or promotional
         purposes. Your number is passed to our messaging provider solely so it can deliver those messages.
+      </p>
+
+      <h2>Apps you connect</h2>
+      <p>
+        Only if you allow it, the KENSO app can read your split (its days, exercises, sets and rep ranges), and for each
+        workout you log when it was, which day it was, the exercises, the number of sets, and how close to failure you trained. It cannot
+        change anything, and it does not get your password, notes or weights. You can disconnect it in Settings at any
+        time. What KENSO already received is covered by its own privacy policy.
       </p>
 
       <h2>Service providers</h2>

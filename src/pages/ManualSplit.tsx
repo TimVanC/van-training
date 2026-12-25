@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import ChatScreen from '../components/coach/ChatScreen';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import SplitEditor from '../components/split/SplitEditor';
 import { useCoachEnabled } from '../hooks/useCoachEnabled';
 import { invalidateDashboardCache } from '../hooks/useDashboardData';
 import { invalidateExerciseCatalog, useExerciseCatalog } from '../hooks/useExerciseCatalog';
+import { pathAfterSplit, withNext } from '../lib/connectedApps';
 import { emptyDraft, sanitizeSplitDraft, type SplitDraft } from '../lib/splitDraft.js';
 import { postCoachJson } from '../utils/coachApi';
 import { setHandoffDraft } from '../utils/splitHandoff';
@@ -20,6 +21,7 @@ function IconChevronLeft(): React.JSX.Element {
 /** Build a split by hand: name it, add days and exercises, pick how it progresses, save. */
 function ManualSplit(): React.JSX.Element {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const coachEnabled = useCoachEnabled();
   const catalog = useExerciseCatalog();
   const [draft, setDraft] = useState<SplitDraft>(() => emptyDraft());
@@ -35,7 +37,7 @@ function ManualSplit(): React.JSX.Element {
     }
     setError(null);
     setSaving(true);
-    const result = await postCoachJson<{ splitName: string }>('/api/saveSplit', { draft: cleaned.draft });
+    const result = await postCoachJson<{ splitId: string }>('/api/saveSplit', { draft: cleaned.draft });
     setSaving(false);
     if (!result.ok) {
       setError(result.error);
@@ -43,12 +45,12 @@ function ManualSplit(): React.JSX.Element {
     }
     invalidateDashboardCache();
     invalidateExerciseCatalog();
-    navigate('/lift', { replace: true });
+    navigate(pathAfterSplit(search, result.data.splitId, '/lift'), { replace: true });
   }
 
   function askCoach(): void {
     setHandoffDraft(draft);
-    navigate('/onboarding?mode=coach');
+    navigate(withNext('/onboarding?mode=coach', search));
   }
 
   return (
