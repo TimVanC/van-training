@@ -7,6 +7,9 @@ import { appReturnUrl, CONNECTABLE_APPS, isCodeChallenge, isConnectableApp } fro
 import { postCoachJson } from '../utils/coachApi';
 import { supabase } from '../utils/supabaseClient';
 
+/** How long the button stays busy while the other app opens. */
+const RETURN_MS = 5000;
+
 /**
  * Opened by another app: sign in, pick the split you run (or make one), allow,
  * and back you go.
@@ -55,12 +58,14 @@ function ConnectApp({ user }: { user: User | null }): React.JSX.Element {
       codeChallenge,
       splitId: selected,
     });
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setError(result.error);
       return;
     }
     window.location.assign(appReturnUrl(app, state, { code: result.data.code }));
+    // Still here after a while: the app did not open, so it can be tried again.
+    window.setTimeout(() => setBusy(false), RETURN_MS);
   }
 
   return (
@@ -75,7 +80,12 @@ function ConnectApp({ user }: { user: User | null }): React.JSX.Element {
         <p>So your food follows what you lift.</p>
 
         {failed && <p className="auth-error" role="alert">Couldn&rsquo;t load your splits. Reload this page to try again.</p>}
-        {!data && !failed && <p className="settings-note" role="status">Loading your splits…</p>}
+        {!data && !failed && (
+          <div className="connect-app-loading" role="status">
+            <span className="app-splash-bar" aria-hidden />
+            Loading your splits…
+          </div>
+        )}
         {data && (
           <ConnectSplitPicker splits={splits} selected={selected} onSelect={setPicked} returnTo={here} disabled={busy} />
         )}
@@ -90,7 +100,8 @@ function ConnectApp({ user }: { user: User | null }): React.JSX.Element {
             </ul>
             <p className="settings-note">{never} You can disconnect it in Settings at any time.</p>
             {error && <p className="auth-error" role="alert">{error}</p>}
-            <button type="button" className="auth-submit-button" onClick={() => void handleAllow()} disabled={busy}>
+            <button type="button" className="auth-submit-button" onClick={() => void handleAllow()} disabled={busy} aria-busy={busy}>
+              {busy && <span className="button-spinner" aria-hidden />}
               {busy ? 'Connecting…' : 'Connect'}
             </button>
           </>

@@ -58,10 +58,20 @@ function markOnboarded(userId: string): void {
   }
 }
 
+// Same markup index.html ships inside #root, so the splash doesn't flicker when
+// React takes over.
+const splash = (
+  <div className="app-splash" role="status" aria-label="Loading Van Training">
+    <img src="/icons/icon-192.png" alt="" width="76" height="76" />
+    <span className="app-splash-bar" />
+  </div>
+);
+
 function App(): React.JSX.Element {
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
-  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  // Null while it is being checked. Only the home page waits for it.
+  const [needsOnboarding, setNeedsOnboarding] = useState<boolean | null>(null);
   // Set once the user finishes or skips onboarding, so later auth events
   // (token refreshes) don't send them back to it this session.
   const onboardingDismissed = useRef(false);
@@ -72,25 +82,27 @@ function App(): React.JSX.Element {
     let mounted = true;
     const checks = new Map<string, Promise<boolean>>();
 
-    /** Resolve the signed-in user's onboarding state (once per user), then show the app. */
+    /** Show the app right away, and resolve the user's onboarding state (once per user) next to it. */
     function settle(nextUser: User | null): void {
       if (!nextUser) {
         onboardingDismissed.current = false;
+        checks.clear();
         setUser(null);
-        setNeedsOnboarding(false);
+        setNeedsOnboarding(null);
         setLoadingAuth(false);
         return;
       }
+      setUser(nextUser);
+      setLoadingAuth(false);
       let check = checks.get(nextUser.id);
       if (!check) {
         check = checkNeedsOnboarding(nextUser.id);
         checks.set(nextUser.id, check);
       }
       void check.then((needed) => {
-        if (!mounted) return;
+        // Signed out, or someone else signed in, while it ran.
+        if (!mounted || checks.get(nextUser.id) !== check) return;
         setNeedsOnboarding(needed && !onboardingDismissed.current);
-        setUser(nextUser);
-        setLoadingAuth(false);
       });
     }
 
@@ -105,8 +117,7 @@ function App(): React.JSX.Element {
       if (event === 'PASSWORD_RECOVERY') {
         // Recovery link landed — force the reset form regardless of session state.
         if (mounted) {
-          setUser(session?.user ?? null);
-          setLoadingAuth(false);
+          settle(session?.user ?? null);
           navigate('/reset-password', { replace: true });
         }
         return;
@@ -121,14 +132,7 @@ function App(): React.JSX.Element {
   }, [navigate]);
 
   if (loadingAuth) {
-    return (
-      // Same markup index.html ships inside #root, so the splash doesn't flicker
-      // when React takes over.
-      <div className="app-splash" role="status" aria-label="Loading Van Training">
-        <img src="/icons/icon-192.png" alt="" width="76" height="76" />
-        <span className="app-splash-bar" />
-      </div>
-    );
+    return splash;
   }
 
   return (
@@ -145,7 +149,15 @@ function App(): React.JSX.Element {
       <Route
         path="/"
         element={
-          !user ? <Navigate to="/login" replace /> : needsOnboarding ? <Navigate to="/onboarding" replace /> : <Dashboard />
+          !user ? (
+            <Navigate to="/login" replace />
+          ) : needsOnboarding === null ? (
+            splash
+          ) : needsOnboarding ? (
+            <Navigate to="/onboarding" replace />
+          ) : (
+            <Dashboard />
+          )
         }
       />
       <Route

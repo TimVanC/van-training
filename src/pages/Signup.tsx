@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { connectingAppName, nextPath } from '../lib/connectedApps';
+import { connectingAppName } from '../lib/connectedApps';
 import { supabase } from '../utils/supabaseClient';
 
 function Signup(): React.JSX.Element {
@@ -44,13 +44,10 @@ function Signup(): React.JSX.Element {
       if (signInError) {
         // Account was created but auto-login failed — fall back to login screen.
         navigate(`/login${search}`);
-        return;
       }
-
-      navigate(nextPath(search));
+      // Signed in: App moves on by itself, and until then this stays as it is.
     } catch {
       setError('Signup failed');
-    } finally {
       setLoading(false);
     }
   }
@@ -94,8 +91,9 @@ function Signup(): React.JSX.Element {
               disabled={loading}
             />
           </label>
-          <button className="auth-submit-button" type="submit" disabled={loading}>
-            {loading ? 'Creating account...' : 'Sign Up'}
+          <button className="auth-submit-button" type="submit" disabled={loading} aria-busy={loading}>
+            {loading && <span className="button-spinner" aria-hidden />}
+            {loading ? 'Creating account…' : 'Sign Up'}
           </button>
         </form>
         {error ? <p className="auth-error">{error}</p> : null}

@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { connectingAppName, nextPath } from '../lib/connectedApps';
+import { Link, useLocation } from 'react-router-dom';
+import { connectingAppName } from '../lib/connectedApps';
 import { supabase } from '../utils/supabaseClient';
 
 function Login(): React.JSX.Element {
-  const navigate = useNavigate();
   const { search } = useLocation();
   const connecting = connectingAppName(search);
   const [email, setEmail] = useState('');
@@ -22,13 +21,11 @@ function Login(): React.JSX.Element {
       password,
     });
 
-    setLoading(false);
+    // Signed in: App moves on by itself, and until then this stays as it is.
     if (signInError) {
+      setLoading(false);
       setError(signInError.message);
-      return;
     }
-
-    navigate(nextPath(search));
   }
 
   return (
@@ -62,8 +59,9 @@ function Login(): React.JSX.Element {
           <Link to="/forgot-password" className="auth-forgot-link">
             Forgot password?
           </Link>
-          <button className="auth-submit-button" type="submit" disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
+          <button className="auth-submit-button" type="submit" disabled={loading} aria-busy={loading}>
+            {loading && <span className="button-spinner" aria-hidden />}
+            {loading ? 'Logging in…' : 'Login'}
           </button>
         </form>
         {error ? <p className="auth-error">{error}</p> : null}
